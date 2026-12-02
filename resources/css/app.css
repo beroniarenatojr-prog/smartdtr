@@ -850,11 +850,13 @@ body {
 .landing-bg-gold-left {
     left: -8%;
     top: 4%;
+    animation: landing-glow-shift 14s ease-in-out infinite alternate;
 }
 
 .landing-bg-gold-right {
     right: -10%;
     top: 16%;
+    animation: landing-glow-shift 17s ease-in-out infinite alternate-reverse;
 }
 
 .landing-bg-glow {
@@ -884,6 +886,7 @@ body {
     opacity: 0.1;
     filter: sepia(35%) saturate(120%) blur(5px);
     mix-blend-mode: multiply;
+    animation: landing-seal-breathe 12s ease-in-out infinite;
 }
 
 .landing-logo-watermark-features {
@@ -899,33 +902,127 @@ body {
     color: rgba(132, 118, 86, 0.34);
 }
 
+.landing-circuit-traces {
+    animation: landing-trace-breathe 7s ease-in-out infinite;
+}
+
+.landing-circuit-right .landing-circuit-traces {
+    animation-delay: -3.5s;
+}
+
 .landing-circuit-gold {
     color: rgba(196, 154, 64, 0.58);
 }
 
-.landing-circuit-pulse {
+.landing-circuit-signal path {
+    stroke-dasharray: 42 78;
+    animation: landing-signal-flow 5.5s linear infinite;
+}
+
+.landing-circuit-signal circle:not(.landing-circuit-pulse) {
+    transform-box: fill-box;
     transform-origin: center;
-    animation: landing-gold-pulse 4.8s ease-in-out infinite;
+    animation: landing-node-twinkle 3.8s ease-in-out infinite;
+}
+
+.landing-circuit-signal circle:nth-of-type(3n) {
+    animation-delay: 0.7s;
+}
+
+.landing-circuit-signal circle:nth-of-type(3n + 1) {
+    animation-delay: 1.5s;
+}
+
+.landing-circuit-signal circle:nth-of-type(3n + 2) {
+    animation-delay: 2.3s;
+}
+
+.landing-circuit-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: landing-node-ping 3.4s ease-out infinite;
 }
 
 .landing-circuit-left {
     left: 0;
     mask-image: linear-gradient(to right, black 0%, black 48%, transparent 88%);
+    animation: landing-drift-left 20s ease-in-out infinite alternate;
 }
 
 .landing-circuit-right {
     right: 0;
     mask-image: linear-gradient(to left, black 0%, black 48%, transparent 88%);
+    animation: landing-drift-right 24s ease-in-out infinite alternate;
 }
 
-@keyframes landing-gold-pulse {
-    0%, 100% { opacity: 0.4; }
+.landing-circuit-right .landing-circuit-signal path {
+    animation-duration: 6.4s;
+    animation-direction: reverse;
+}
+
+@keyframes landing-trace-breathe {
+    0%, 100% { opacity: 0.45; }
     50% { opacity: 1; }
 }
 
+@keyframes landing-signal-flow {
+    to { stroke-dashoffset: -540; }
+}
+
+@keyframes landing-drift-left {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(16px, -22px, 0); }
+}
+
+@keyframes landing-drift-right {
+    from { transform: translate3d(0, 10px, 0); }
+    to { transform: translate3d(-16px, -14px, 0); }
+}
+
+@keyframes landing-glow-shift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(22px, 28px, 0) scale(1.08); }
+}
+
+@keyframes landing-seal-breathe {
+    0%, 100% { transform: translate(-50%, -50%) scale(1.02); }
+    50% { transform: translate(-50%, -50%) scale(1.07); }
+}
+
+@keyframes landing-node-ping {
+    0% { opacity: 0.85; transform: scale(0.55); }
+    70%, 100% { opacity: 0; transform: scale(2.6); }
+}
+
+@keyframes landing-node-twinkle {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+@keyframes landing-badge-dot {
+    0%, 100% { opacity: 0.45; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .landing-circuit-pulse {
+    .landing-circuit-left,
+    .landing-circuit-right,
+    .landing-circuit-traces,
+    .landing-circuit-signal path,
+    .landing-circuit-signal circle,
+    .landing-circuit-pulse,
+    .landing-bg-gold-left,
+    .landing-bg-gold-right,
+    .landing-logo-watermark,
+    .landing-hero-badge-dot {
         animation: none;
+    }
+
+    .landing-circuit-signal path {
+        stroke-dasharray: none;
+    }
+
+    .landing-circuit-pulse {
         opacity: 0.75;
     }
 }
@@ -1022,6 +1119,7 @@ body {
 .landing-hero-badge-dot {
     @apply w-1.5 h-1.5 rounded-full;
     background-color: #c49a40;
+    animation: landing-badge-dot 2.2s ease-in-out infinite;
 }
 
 .landing-hero-title {

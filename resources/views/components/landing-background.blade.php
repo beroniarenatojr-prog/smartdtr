@@ -17,7 +17,7 @@
 
     {{-- Circuit traces — left side --}}
     <svg class="landing-circuit landing-circuit-left" viewBox="0 0 560 1400" preserveAspectRatio="xMinYMid slice" xmlns="http://www.w3.org/2000/svg">
-        <g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <g class="landing-circuit-traces" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
             <path d="M16 48h168l52 52v128"/>
             <path d="M64 48v88h118"/>
             <path d="M236 228h96l40-40h128"/>
@@ -44,7 +44,7 @@
             <rect x="96" y="548" width="58" height="22" rx="3" opacity="0.5"/>
             <rect x="230" y="868" width="52" height="24" rx="3" opacity="0.5"/>
         </g>
-        <g class="landing-circuit-gold" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <g class="landing-circuit-gold landing-circuit-signal" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
             <path d="M40 86h96l28 28v64"/>
             <path d="M132 178h88l24-24h72"/>
             <path d="M64 388h118l36 36"/>
@@ -64,14 +64,14 @@
             <circle cx="36" cy="1088" r="2.9" fill="currentColor"/>
             <circle cx="402" cy="1232" r="2.8" fill="currentColor"/>
             <circle class="landing-circuit-pulse" cx="40" cy="86" r="4.2" fill="none"/>
-            <circle class="landing-circuit-pulse" cx="148" cy="702" r="4" fill="none"/>
-            <circle class="landing-circuit-pulse" cx="92" cy="944" r="4" fill="none"/>
+            <circle class="landing-circuit-pulse" cx="148" cy="702" r="4" fill="none" style="animation-delay: 1.15s"/>
+            <circle class="landing-circuit-pulse" cx="92" cy="944" r="4" fill="none" style="animation-delay: 2.3s"/>
         </g>
     </svg>
 
     {{-- Circuit traces — right side --}}
     <svg class="landing-circuit landing-circuit-right" viewBox="0 0 560 1400" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg">
-        <g fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+        <g class="landing-circuit-traces" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
             <path d="M544 58h-168l-52 52v128"/>
             <path d="M496 58v88h-118"/>
             <path d="M324 238h-96l-40-40h-128"/>
@@ -98,7 +98,7 @@
             <rect x="406" y="558" width="58" height="22" rx="3" opacity="0.5"/>
             <rect x="278" y="878" width="52" height="24" rx="3" opacity="0.5"/>
         </g>
-        <g class="landing-circuit-gold" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <g class="landing-circuit-gold landing-circuit-signal" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
             <path d="M520 96h-96l-28 28v64"/>
             <path d="M428 188h-88l-24-24h-72"/>
             <path d="M496 398h-118l-36 36"/>
@@ -117,9 +117,9 @@
             <circle cx="292" cy="970" r="2.8" fill="currentColor"/>
             <circle cx="524" cy="1098" r="2.9" fill="currentColor"/>
             <circle cx="158" cy="1242" r="2.8" fill="currentColor"/>
-            <circle class="landing-circuit-pulse" cx="520" cy="96" r="4.2" fill="none"/>
-            <circle class="landing-circuit-pulse" cx="412" cy="712" r="4" fill="none"/>
-            <circle class="landing-circuit-pulse" cx="468" cy="954" r="4" fill="none"/>
+            <circle class="landing-circuit-pulse" cx="520" cy="96" r="4.2" fill="none" style="animation-delay: 0.6s"/>
+            <circle class="landing-circuit-pulse" cx="412" cy="712" r="4" fill="none" style="animation-delay: 1.7s"/>
+            <circle class="landing-circuit-pulse" cx="468" cy="954" r="4" fill="none" style="animation-delay: 2.8s"/>
         </g>
     </svg>
 </div>
