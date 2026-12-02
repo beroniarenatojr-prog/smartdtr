@@ -54,8 +54,8 @@ class AttendanceBoardTest extends TestCase
             ->assertSee('Timed in')
             ->assertSee('7:32 AM')
             ->assertSee('Not yet')
-            ->assertSee('portrait-male.svg', false)
-            ->assertSee('portrait-female.svg', false)
+            ->assertSee('portrait-male.png', false)
+            ->assertSee('portrait-female.png', false)
             ->assertDontSee('Hidden Person')
             ->assertDontSee('<table', false);
     }

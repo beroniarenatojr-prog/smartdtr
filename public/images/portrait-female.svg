@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Female">
-  <rect width="160" height="160" rx="28" fill="#F4F7FB"/>
-  <path d="M40 162c2-34 15-48 40-48s38 14 40 48" fill="#F6C431"/>
-  <path d="M70 110c4 14 16 14 20 0-3 6-8 9-10 9s-7-3-10-9z" fill="#3F8FCB"/>
-  <path d="M48 100c-1-30 10-52 32-54 22 2 33 24 32 54 0 14-6 24-14 28-1-16-7-24-18-24s-17 8-18 24c-8-4-14-14-14-28z" fill="#E45B68"/>
-  <circle cx="80" cy="78" r="26" fill="#F7D6C0"/>
-  <path d="M56 76c2-18 12-28 24-28s22 10 24 28c-6-10-14-15-24-15s-18 5-24 15z" fill="#E45B68"/>
-</svg>

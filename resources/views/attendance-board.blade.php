@@ -28,7 +28,7 @@
                         @if($card['photo'])
                             <img src="{{ $card['photo'] }}" alt="" class="person-photo">
                         @else
-                            <img src="{{ asset('images/portrait-'.$card['sex'].'.svg') }}" alt="" class="person-icon">
+                            <img src="{{ asset('images/portrait-'.$card['sex'].'.png') }}" alt="" class="person-icon">
                         @endif
                         @if($card['timed_in'])
                             <span class="person-badge">In</span>
@@ -93,6 +93,7 @@
         object-fit: cover;
         background: #F4F7FB;
     }
+    .person-icon { object-fit: contain; }
     .person-badge {
         position: absolute;
         right: -2px;
