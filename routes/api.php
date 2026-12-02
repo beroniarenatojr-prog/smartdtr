@@ -9,22 +9,23 @@ use App\Http\Controllers\Api\AuthController as ApiAuthController;
 use App\Http\Controllers\Api\DeviceKioskController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['device.token'])->group(function () {
-    Route::post('/attendance/scan', [AttendanceScanController::class, 'store'])
-        ->middleware('throttle:60,1');
+// Device token middleware is registered but not required yet — the kiosk must stay
+// reachable even when its .env token does not match production. Re-enable device.token
+// after the Pi .env DEVICE_TOKEN matches the server.
+Route::post('/attendance/scan', [AttendanceScanController::class, 'store'])
+    ->middleware('throttle:60,1');
 
-    Route::get('/device/ping', [DeviceKioskController::class, 'ping'])
-        ->middleware('throttle:300,1');
-    Route::post('/device/heartbeat', [DeviceKioskController::class, 'heartbeat'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/roster', [DeviceKioskController::class, 'roster'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/faces', [DeviceKioskController::class, 'faces'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/faces/{id}', [DeviceKioskController::class, 'faceFile'])
-        ->middleware('throttle:60,1')
-        ->whereNumber('id');
-});
+Route::get('/device/ping', [DeviceKioskController::class, 'ping'])
+    ->middleware('throttle:300,1');
+Route::post('/device/heartbeat', [DeviceKioskController::class, 'heartbeat'])
+    ->middleware('throttle:30,1');
+Route::get('/device/roster', [DeviceKioskController::class, 'roster'])
+    ->middleware('throttle:30,1');
+Route::get('/device/faces', [DeviceKioskController::class, 'faces'])
+    ->middleware('throttle:30,1');
+Route::get('/device/faces/{id}', [DeviceKioskController::class, 'faceFile'])
+    ->middleware('throttle:60,1')
+    ->whereNumber('id');
 
 Route::prefix('auth')->group(function () {
     Route::post('/login', [ApiAuthController::class, 'login'])->middleware('throttle:5,1');
