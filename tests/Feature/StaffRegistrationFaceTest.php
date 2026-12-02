@@ -34,6 +34,38 @@ class StaffRegistrationFaceTest extends TestCase
             ->assertSee('Capture your face to register');
     }
 
+    public function test_signup_labels_a_gmail_that_is_already_used(): void
+    {
+        StaffUser::create([
+            'name' => 'Taken Account',
+            'last_name' => 'Account',
+            'first_name' => 'Taken',
+            'middle_name' => 'A',
+            'email' => 'taken.person@gmail.com',
+            'password' => 'Password123!',
+            'role' => 'non_teaching',
+            'status' => 'active',
+        ]);
+        AdminUser::create([
+            'username' => 'school-admin',
+            'email' => 'admin.person@gmail.com',
+            'password' => 'Password123!',
+            'role' => 'super_admin',
+        ]);
+
+        $this->from(route('staff.register'))
+            ->post(route('staff.register'), $this->account(['email' => 'Taken.Person@gmail.com']))
+            ->assertRedirect(route('staff.register'))
+            ->assertSessionHasErrors(['email' => 'Gmail already used']);
+
+        $this->from(route('staff.register'))
+            ->post(route('staff.register'), $this->account(['email' => 'admin.person@gmail.com']))
+            ->assertRedirect(route('staff.register'))
+            ->assertSessionHasErrors(['email' => 'Gmail already used']);
+
+        $this->assertDatabaseCount('staff_users', 1);
+    }
+
     public function test_registration_requires_three_face_captures(): void
     {
         $this->post(route('staff.register'), $this->account())

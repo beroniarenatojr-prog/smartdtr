@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminUser;
 use App\Models\Personnel;
 use App\Models\StaffUser;
 use App\Rules\StrongPassword;
@@ -55,7 +56,15 @@ class AuthController extends Controller
             'first_name' => $nameRule,
             'middle_name' => $nameRule,
             'suffix' => 'nullable|in:Jr.,Sr.,II,III,IV,V',
-            'email' => 'required|email:rfc|max:255|unique:staff_users,email',
+            'email' => ['required', 'email:rfc', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                $email = mb_strtolower(trim((string) $value));
+                $used = StaffUser::query()->whereRaw('LOWER(email) = ?', [$email])->exists()
+                    || AdminUser::query()->whereRaw('LOWER(email) = ?', [$email])->exists();
+
+                if ($used) {
+                    $fail('Gmail already used');
+                }
+            }],
             'phone' => 'nullable|regex:/^09[0-9]{9}$/|unique:staff_users,phone',
             'password' => ['required', 'string', 'confirmed', new StrongPassword],
             'department' => 'nullable|string|max:100|regex:/^[\p{L}]+(?:[ .&\/\-][\p{L}]+)*$/u',
@@ -69,7 +78,6 @@ class AuthController extends Controller
             'first_name.regex' => 'First name must start with a capital letter and contain letters only.',
             'middle_name.regex' => 'Middle name must start with a capital letter and contain letters only.',
             'email.email' => 'Enter a valid email address.',
-            'email.unique' => 'This email address is already used by another account. Sign in instead, or use a different email.',
             'phone.regex' => 'Mobile number must be 11 digits starting with 09.',
             'phone.unique' => 'This mobile number is already registered to another account.',
             'department.regex' => 'Department may contain letters only.',
@@ -135,8 +143,12 @@ class AuthController extends Controller
             DB::rollBack();
             $this->deleteRegistrationFaces($personnelId);
 
+            $field = $this->duplicateField($e->getMessage());
+
             return $this->registrationFailed($request, [
-                $this->duplicateField($e->getMessage()) => 'This account was already registered. Please sign in instead.',
+                $field => $field === 'email'
+                    ? 'Gmail already used'
+                    : 'This account was already registered. Please sign in instead.',
             ]);
         } catch (QueryException $e) {
             // QueryException is a RuntimeException; never show raw SQL to the public.
