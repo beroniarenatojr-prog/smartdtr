@@ -531,7 +531,7 @@ class DashboardController extends Controller
             }
         }
 
-        $leaveCredits = $staff->personnel
+        $leaveCredits = $staff->personnel && $staff->personnel->eligibleForLeaveCard($staff->role)
             ? $this->leaveBalanceService->remaining($staff->personnel)
             : null;
 

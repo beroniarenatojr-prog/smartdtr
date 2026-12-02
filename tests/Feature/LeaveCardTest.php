@@ -147,6 +147,51 @@ class LeaveCardTest extends TestCase
         $this->assertTrue(app(LeaveBalanceService::class)->hasSufficientBalance($person, 'Vacation Leave', 1));
     }
 
+    public function test_leave_balances_show_only_for_non_teaching_employees(): void
+    {
+        $teacherPerson = Personnel::create([
+            'name' => 'Ana Teacher',
+            'role' => 'Teacher I',
+            'employee_number' => 'TCH-1',
+            'is_active' => true,
+        ]);
+        $teacher = StaffUser::create([
+            'personnel_id' => $teacherPerson->id,
+            'name' => 'Ana Teacher',
+            'email' => 'ana.teacher@example.test',
+            'password' => 'Password123!',
+            'role' => 'teacher',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($teacher, 'staff')
+            ->get(route('staff.profile'))
+            ->assertOk()
+            ->assertDontSee('VL Remaining')
+            ->assertDontSee('SL Remaining');
+
+        $staffPerson = Personnel::create([
+            'name' => 'Ben Clerk',
+            'role' => 'ADAS II',
+            'employee_number' => '00-401',
+            'is_active' => true,
+        ]);
+        $staff = StaffUser::create([
+            'personnel_id' => $staffPerson->id,
+            'name' => 'Ben Clerk',
+            'email' => 'ben.clerk@example.test',
+            'password' => 'Password123!',
+            'role' => 'non_teaching',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.profile'))
+            ->assertOk()
+            ->assertSee('VL Remaining')
+            ->assertSee('SL Remaining');
+    }
+
     /**
      * @param  list<array<string, mixed>>  $months
      * @return array<string, mixed>
