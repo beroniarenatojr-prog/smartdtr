@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AdminUser;
 use App\Models\EmailChangeRequest;
 use App\Models\StaffUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,7 +11,7 @@ class EmailChangeRequestTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_staff_can_request_gmail_change(): void
+    public function test_staff_gmail_change_updates_the_login_email_immediately(): void
     {
         $staff = $this->makeStaff('old.mail@gmail.com');
 
@@ -21,22 +20,17 @@ class EmailChangeRequestTest extends TestCase
                 'new_email' => 'new.mail@gmail.com',
                 'new_email_confirmation' => 'new.mail@gmail.com',
             ])
-            ->assertRedirect(route('staff.profile'));
+            ->assertRedirect(route('staff.profile'))
+            ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('email_change_requests', [
-            'staff_user_id' => $staff->id,
-            'current_email' => 'old.mail@gmail.com',
-            'new_email' => 'new.mail@gmail.com',
-            'status' => 'pending',
-        ]);
-        $this->assertSame('old.mail@gmail.com', $staff->fresh()->email);
+        $this->assertSame('new.mail@gmail.com', $staff->fresh()->email);
     }
 
-    public function test_staff_cannot_have_two_pending_email_changes(): void
+    public function test_staff_can_change_gmail_while_an_older_request_is_still_pending(): void
     {
         $staff = $this->makeStaff('old.mail@gmail.com');
 
-        EmailChangeRequest::create([
+        $pending = EmailChangeRequest::create([
             'staff_user_id' => $staff->id,
             'current_email' => 'old.mail@gmail.com',
             'new_email' => 'first@gmail.com',
@@ -48,49 +42,33 @@ class EmailChangeRequestTest extends TestCase
                 'new_email' => 'second@gmail.com',
                 'new_email_confirmation' => 'second@gmail.com',
             ])
-            ->assertSessionHasErrors('new_email');
+            ->assertRedirect(route('staff.profile'));
 
-        $this->assertSame(1, EmailChangeRequest::where('staff_user_id', $staff->id)->count());
+        $this->assertSame('second@gmail.com', $staff->fresh()->email);
+        $this->assertSame('cancelled', $pending->fresh()->status);
     }
 
-    public function test_admin_can_approve_email_change(): void
+    public function test_opening_profile_applies_a_gmail_change_that_was_waiting_for_approval(): void
     {
         $staff = $this->makeStaff('old.mail@gmail.com');
-        $request = EmailChangeRequest::create([
+        EmailChangeRequest::create([
             'staff_user_id' => $staff->id,
             'current_email' => 'old.mail@gmail.com',
-            'new_email' => 'approved@gmail.com',
+            'new_email' => 'waiting@gmail.com',
             'status' => 'pending',
         ]);
-        $admin = $this->makeAdmin();
 
-        $this->actingAs($admin, 'admin')
-            ->post(route('admin.hr.email-changes.approve', $request))
-            ->assertRedirect();
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.profile'))
+            ->assertOk()
+            ->assertSee('waiting@gmail.com');
 
-        $this->assertSame('approved@gmail.com', $staff->fresh()->email);
-        $this->assertSame('approved', $request->fresh()->status);
+        $this->assertSame('waiting@gmail.com', $staff->fresh()->email);
     }
 
-    public function test_admin_can_reject_email_change(): void
+    public function test_admin_gmail_change_page_is_removed(): void
     {
-        $staff = $this->makeStaff('old.mail@gmail.com');
-        $request = EmailChangeRequest::create([
-            'staff_user_id' => $staff->id,
-            'current_email' => 'old.mail@gmail.com',
-            'new_email' => 'rejected@gmail.com',
-            'status' => 'pending',
-        ]);
-        $admin = $this->makeAdmin();
-
-        $this->actingAs($admin, 'admin')
-            ->post(route('admin.hr.email-changes.reject', $request), [
-                'admin_notes' => 'Use school Gmail only.',
-            ])
-            ->assertRedirect();
-
-        $this->assertSame('old.mail@gmail.com', $staff->fresh()->email);
-        $this->assertSame('rejected', $request->fresh()->status);
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.hr.email-changes'));
     }
 
     public function test_new_email_must_be_unique(): void
@@ -104,6 +82,8 @@ class EmailChangeRequestTest extends TestCase
                 'new_email_confirmation' => 'taken@gmail.com',
             ])
             ->assertSessionHasErrors('new_email');
+
+        $this->assertSame('mine@gmail.com', $staff->fresh()->email);
     }
 
     protected function makeStaff(string $email, string $name = 'Test Staff'): StaffUser
@@ -117,16 +97,6 @@ class EmailChangeRequestTest extends TestCase
             'password' => 'Password123!',
             'role' => 'employee',
             'status' => 'active',
-        ]);
-    }
-
-    protected function makeAdmin(): AdminUser
-    {
-        return AdminUser::create([
-            'username' => 'hr-email',
-            'email' => 'hr.email@example.test',
-            'password' => 'Password123!',
-            'role' => 'super_admin',
         ]);
     }
 }

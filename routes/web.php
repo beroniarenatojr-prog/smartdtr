@@ -167,9 +167,6 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/hr/staff', [HrController::class, 'staffAccounts'])->middleware('admin.permission:hr')->name('hr.staff');
     Route::post('/hr/staff/{staffUser}/activate', [HrController::class, 'activateStaff'])->middleware('admin.permission:hr')->name('hr.staff.activate');
     Route::post('/hr/staff/{staffUser}/reject', [HrController::class, 'rejectStaff'])->middleware('admin.permission:hr')->name('hr.staff.reject');
-    Route::get('/hr/email-changes', [HrController::class, 'emailChangeRequests'])->middleware('admin.permission:hr')->name('hr.email-changes');
-    Route::post('/hr/email-changes/{emailChangeRequest}/approve', [HrController::class, 'approveEmailChange'])->middleware('admin.permission:hr')->name('hr.email-changes.approve');
-    Route::post('/hr/email-changes/{emailChangeRequest}/reject', [HrController::class, 'rejectEmailChange'])->middleware('admin.permission:hr')->name('hr.email-changes.reject');
     Route::get('/hr/leave-requests', [HrController::class, 'leaveRequests'])->middleware('admin.permission:hr')->name('hr.leave-requests');
     Route::get('/leave-cards', [LeaveCardController::class, 'index'])->middleware('admin.permission:hr')->name('leave-cards.index');
     Route::get('/leave-cards/{personnel}/print', [LeaveCardController::class, 'print'])->middleware('admin.permission:hr')->name('leave-cards.print');

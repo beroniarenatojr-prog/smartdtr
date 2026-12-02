@@ -494,13 +494,26 @@ class DashboardController extends Controller
     public function profile(): View
     {
         $staff = $this->staffUser()->load('personnel');
+        $pending = $staff->emailChangeRequests()->pending()->latest()->first();
+        if ($pending) {
+            try {
+                $staff = $this->emailChangeRequests->request($staff, $pending->new_email)->load('personnel');
+                session()->now('success', 'Your Gmail is updated. Use the new address the next time you sign in.');
+            } catch (RuntimeException $e) {
+                $pending->update([
+                    'status' => 'cancelled',
+                    'reviewed_at' => now(),
+                    'admin_notes' => $e->getMessage(),
+                ]);
+                session()->now('error', 'That Gmail change could not be saved: '.$e->getMessage());
+            }
+        }
+
         $leaveCredits = $staff->personnel
             ? $this->leaveBalanceService->remaining($staff->personnel)
             : null;
-        $pendingEmailChange = $staff->emailChangeRequests()->pending()->latest()->first();
-        $recentEmailChanges = $staff->emailChangeRequests()->latest()->limit(5)->get();
 
-        return view('staff.profile', compact('staff', 'leaveCredits', 'pendingEmailChange', 'recentEmailChanges'));
+        return view('staff.profile', compact('staff', 'leaveCredits'));
     }
 
     public function requestEmailChange(Request $request): RedirectResponse
@@ -523,7 +536,7 @@ class DashboardController extends Controller
 
         return redirect()
             ->route('staff.profile')
-            ->with('success', 'Gmail change submitted. Keep using your current email until HR approves the request.');
+            ->with('success', 'Your Gmail is updated. Use the new address the next time you sign in.');
     }
 
     protected function normalizeTime(string $time): string
