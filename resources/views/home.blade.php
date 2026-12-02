@@ -30,7 +30,6 @@
                 <span class="landing-brand-text">SMART-DTR</span>
             </a>
             <nav class="landing-nav-links">
-                <a href="{{ route('attendance.board') }}" class="landing-nav-btn landing-nav-btn-ghost">Who Timed In</a>
                 <a href="{{ route('login') }}" class="landing-nav-btn landing-nav-btn-ghost">Sign In</a>
                 <a href="{{ route('staff.register') }}" class="landing-nav-btn landing-nav-btn-solid">Sign Up</a>
             </nav>

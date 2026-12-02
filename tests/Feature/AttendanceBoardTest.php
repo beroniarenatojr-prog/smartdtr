@@ -15,8 +15,9 @@ class AttendanceBoardTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Who Timed In')
-            ->assertSee(route('attendance.board'), false);
+            ->assertSee('See who timed in')
+            ->assertSee(route('attendance.board'), false)
+            ->assertDontSee('>Who Timed In</a>', false);
     }
 
     public function test_board_shows_employees_as_folders_with_today_status(): void
