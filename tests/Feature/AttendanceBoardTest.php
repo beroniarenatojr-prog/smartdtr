@@ -41,7 +41,7 @@ class AttendanceBoardTest extends TestCase
             'personnel_id' => $present->id,
             'date' => now()->toDateString(),
             'time_in' => '07:32:00',
-            'time_out' => '07:32:00',
+            'time_out' => '16:45:00',
             'status' => 'Present',
             'updated_at' => now(),
         ]);
@@ -53,6 +53,9 @@ class AttendanceBoardTest extends TestCase
             ->assertSee('Maria Santos')
             ->assertSee('Timed in')
             ->assertSee('7:32 AM')
+            ->assertSee('4:45 PM')
+            ->assertSee('Time in')
+            ->assertSee('Time out')
             ->assertSee('Not yet')
             ->assertSee('portrait-male.png', false)
             ->assertSee('portrait-female.png', false)

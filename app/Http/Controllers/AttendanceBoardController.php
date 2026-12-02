@@ -45,14 +45,20 @@ class AttendanceBoardController extends Controller
         $cards = $people->map(function (Personnel $person) use ($accounts, $recordedSex, $attendance) {
             $staff = $accounts->get($person->id);
             $given = trim((string) ($staff->first_name ?? ''));
-            $timeIn = $attendance->get($person->id)?->time_in;
+            $row = $attendance->get($person->id);
+            $timeIn = $row?->time_in;
+            $timeOut = $row?->time_out;
+            $hasOut = filled($timeOut) && filled($timeIn) && $timeOut !== $timeIn;
+            $sex = EmployeePortrait::sex($recordedSex[$person->id] ?? null, $given !== '' ? $given : $person->name);
 
             return [
                 'name' => $person->name,
                 'photo' => $staff && $staff->hasAvatar() ? $staff->avatarUrl() : null,
-                'sex' => EmployeePortrait::sex($recordedSex[$person->id] ?? null, $given !== '' ? $given : $person->name),
+                'portrait' => asset('images/portrait-'.$sex.'.png'),
+                'sex' => $sex,
                 'timed_in' => filled($timeIn),
                 'time_in' => filled($timeIn) ? Carbon::parse($timeIn)->format('g:i A') : null,
+                'time_out' => $hasOut ? Carbon::parse($timeOut)->format('g:i A') : null,
             ];
         });
 
