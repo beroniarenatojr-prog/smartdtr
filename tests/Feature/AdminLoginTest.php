@@ -96,4 +96,79 @@ class AdminLoginTest extends TestCase
 
         $this->assertGuest('admin');
     }
+
+    public function test_five_wrong_passwords_lock_the_admin_for_24_hours(): void
+    {
+        $admin = AdminUser::query()->where('username', 'admin')->firstOrFail();
+
+        for ($attempt = 1; $attempt <= 4; $attempt++) {
+            $this->from(route('login'))
+                ->post(route('login'), ['username' => 'admin', 'password' => 'wrong'])
+                ->assertSessionHasErrors(['username' => 'Invalid credentials.']);
+        }
+
+        $this->assertSame(4, $admin->fresh()->failed_login_attempts);
+
+        $this->from(route('login'))
+            ->post(route('login'), ['username' => 'admin', 'password' => 'wrong'])
+            ->assertSessionHasErrors('username');
+
+        $admin->refresh();
+        $this->assertNotNull($admin->locked_until);
+        $this->assertTrue($admin->locked_until->greaterThan(now()->addHours(23)));
+
+        $this->from(route('login'))
+            ->post(route('login'), ['username' => 'admin', 'password' => 'Admin@123'])
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest('admin');
+    }
+
+    public function test_a_correct_password_clears_earlier_failures(): void
+    {
+        $this->from(route('login'))
+            ->post(route('login'), ['username' => 'admin', 'password' => 'wrong']);
+
+        $this->post(route('login'), ['username' => 'admin', 'password' => 'Admin@123'])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertSame(0, AdminUser::query()->where('username', 'admin')->value('failed_login_attempts'));
+    }
+
+    public function test_five_wrong_passwords_lock_the_employee_for_24_hours(): void
+    {
+        $staff = StaffUser::create([
+            'name' => 'Locked Employee',
+            'last_name' => 'Employee',
+            'first_name' => 'Locked',
+            'middle_name' => 'A',
+            'email' => 'locked@gmail.com',
+            'password' => 'Password123!',
+            'role' => 'employee',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->from(route('login'))
+                ->post(route('login'), ['username' => 'locked@gmail.com', 'password' => 'wrong']);
+        }
+
+        $staff->refresh();
+        $this->assertNotNull($staff->locked_until);
+
+        $this->from(route('login'))
+            ->post(route('login'), ['username' => 'locked@gmail.com', 'password' => 'Password123!'])
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest('staff');
+
+        $staff->forceFill(['locked_until' => now()->subMinute()])->save();
+
+        $this->post(route('login'), ['username' => 'locked@gmail.com', 'password' => 'Password123!'])
+            ->assertRedirect(route('staff.dashboard'));
+
+        $this->assertAuthenticated('staff');
+        $this->assertNull($staff->fresh()->locked_until);
+    }
 }

@@ -26,6 +26,8 @@ class StaffUser extends Authenticatable
         'username',
         'phone',
         'password',
+        'failed_login_attempts',
+        'locked_until',
         'role',
         'employee_number',
         'department',
@@ -41,6 +43,7 @@ class StaffUser extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'locked_until' => 'datetime',
             'email_verified_at' => 'datetime',
             'email_verification_expires_at' => 'datetime',
             'reset_token_expires_at' => 'datetime',

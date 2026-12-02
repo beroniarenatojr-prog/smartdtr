@@ -14,7 +14,7 @@ class AdminUser extends Authenticatable
 
     protected $table = 'admin_users';
 
-    protected $fillable = ['username', 'email', 'password', 'role', 'avatar_path', 'reset_token', 'reset_token_expires_at'];
+    protected $fillable = ['username', 'email', 'password', 'failed_login_attempts', 'locked_until', 'role', 'avatar_path', 'reset_token', 'reset_token_expires_at'];
 
     protected $hidden = ['password', 'reset_token'];
 
@@ -22,6 +22,7 @@ class AdminUser extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'locked_until' => 'datetime',
             'reset_token_expires_at' => 'datetime',
         ];
     }

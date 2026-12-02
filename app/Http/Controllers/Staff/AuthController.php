@@ -7,6 +7,7 @@ use App\Models\Personnel;
 use App\Models\StaffUser;
 use App\Rules\StrongPassword;
 use App\Services\EmailVerificationService;
+use App\Services\LoginLockoutService;
 use App\Services\FaceSampleEnrollmentService;
 use App\Services\RegistrationSchemaRepair;
 use Illuminate\Database\QueryException;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -336,11 +338,22 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (! Auth::guard('staff')->attempt($credentials, $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Invalid email or password.'])->onlyInput('email');
+        $lockout = app(LoginLockoutService::class);
+        $staff = $lockout->findStaff($credentials['email']);
+        if (! $staff || ! Hash::check($credentials['password'], $staff->password)) {
+            $message = $staff
+                ? ($lockout->lockMessage($staff) ?? $lockout->recordFailure($staff) ?? 'Invalid email or password.')
+                : 'Invalid email or password.';
+
+            return back()->withErrors(['email' => $message])->onlyInput('email');
         }
 
-        $staff = $this->staffUser();
+        if ($message = $lockout->lockMessage($staff)) {
+            return back()->withErrors(['email' => $message])->onlyInput('email');
+        }
+
+        $lockout->clear($staff);
+        Auth::guard('staff')->login($staff, $request->boolean('remember'));
 
         if (! $staff->hasVerifiedEmail()) {
             Auth::guard('staff')->logout();

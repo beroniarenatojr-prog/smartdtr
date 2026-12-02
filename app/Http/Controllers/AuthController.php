@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LoginLockoutService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -32,16 +34,42 @@ class AuthController extends Controller
         $login = trim($validated['username']);
         $password = $validated['password'];
         $remember = $request->boolean('remember');
+        $lockout = app(LoginLockoutService::class);
 
         // One Sign In page for both portals — do not advertise separate admin URLs.
-        if ($this->attemptAdmin($login, $password, $remember)) {
+        $admin = $lockout->findAdmin($login);
+        if ($admin) {
+            if ($message = $lockout->lockMessage($admin)) {
+                return back()->withErrors(['username' => $message])->onlyInput('username');
+            }
+
+            if (! Hash::check($password, $admin->password)) {
+                return back()->withErrors([
+                    'username' => $lockout->recordFailure($admin) ?? 'Invalid credentials.',
+                ])->onlyInput('username');
+            }
+
+            $lockout->clear($admin);
+            Auth::guard('admin')->login($admin, $remember);
             $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));
         }
 
-        if ($this->attemptStaff($login, $password, $remember)) {
-            $staff = Auth::guard('staff')->user();
+        $staff = $lockout->findStaff($login);
+        if ($staff) {
+            if ($message = $lockout->lockMessage($staff)) {
+                return back()->withErrors(['username' => $message])->onlyInput('username');
+            }
+
+            if (! Hash::check($password, $staff->password)) {
+                return back()->withErrors([
+                    'username' => $lockout->recordFailure($staff) ?? 'Invalid credentials.',
+                ])->onlyInput('username');
+            }
+
+            $lockout->clear($staff);
+            Auth::guard('staff')->login($staff, $remember);
 
             if (! $staff->hasVerifiedEmail()) {
                 Auth::guard('staff')->logout();
@@ -79,22 +107,5 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
-    }
-
-    protected function attemptAdmin(string $login, string $password, bool $remember): bool
-    {
-        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-
-        return Auth::guard('admin')->attempt([$field => $login, 'password' => $password], $remember);
-    }
-
-    protected function attemptStaff(string $login, string $password, bool $remember): bool
-    {
-        // Employees sign in with registered Gmail/email.
-        $email = filter_var($login, FILTER_VALIDATE_EMAIL)
-            ? mb_strtolower($login)
-            : mb_strtolower($login);
-
-        return Auth::guard('staff')->attempt(['email' => $email, 'password' => $password], $remember);
     }
 }
