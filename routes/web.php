@@ -103,6 +103,8 @@ Route::middleware('auth.staff')->prefix('staff')->name('staff.')->group(function
         Route::post('/leave', [StaffDashboardController::class, 'storeLeave'])->name('leave.store');
         Route::get('/leave/{leaveRequest}/print', [StaffDashboardController::class, 'printLeave'])->name('leave.print');
         Route::get('/leave/{leaveRequest}/pdf', [StaffDashboardController::class, 'printLeavePdf'])->name('leave.pdf');
+        Route::get('/leave/{leaveRequest}/view', [StaffDashboardController::class, 'viewLeave'])->name('leave.view');
+        Route::get('/leave/{leaveRequest}/file', [StaffDashboardController::class, 'streamLeave'])->name('leave.file');
         Route::get('/locator', [StaffDashboardController::class, 'locator'])->name('locator');
         Route::post('/locator', [StaffDashboardController::class, 'storeLocator'])->name('locator.store');
         Route::get('/locator/{locatorRequest}/print', [StaffDashboardController::class, 'printLocator'])->name('locator.print');
@@ -178,6 +180,8 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/hr/leave-requests/{leaveRequest}/reject', [HrController::class, 'rejectLeave'])->middleware('admin.permission:hr')->name('hr.leave.reject');
     Route::get('/hr/leave-requests/{leaveRequest}/print', [HrController::class, 'printLeave'])->middleware('admin.permission:hr')->name('hr.leave.print');
     Route::get('/hr/leave-requests/{leaveRequest}/pdf', [HrController::class, 'printLeavePdf'])->middleware('admin.permission:hr')->name('hr.leave.pdf');
+    Route::get('/hr/leave-requests/{leaveRequest}/view', [HrController::class, 'viewLeave'])->middleware('admin.permission:hr')->name('hr.leave.view');
+    Route::get('/hr/leave-requests/{leaveRequest}/file', [HrController::class, 'streamLeave'])->middleware('admin.permission:hr')->name('hr.leave.file');
     Route::get('/hr/locator-requests', [HrController::class, 'locatorRequests'])->middleware('admin.permission:hr')->name('hr.locator-requests');
     Route::post('/hr/locator-requests/{locatorRequest}/approve', [HrController::class, 'approveLocator'])->middleware('admin.permission:hr')->name('hr.locator.approve');
     Route::post('/hr/locator-requests/{locatorRequest}/reject', [HrController::class, 'rejectLocator'])->middleware('admin.permission:hr')->name('hr.locator.reject');
@@ -232,6 +236,8 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/reports', [DashboardController::class, 'reports'])->middleware('admin.permission:reports')->name('reports');
     Route::get('/reports/analytics/print', [DashboardController::class, 'printOfficeAnalytics'])->middleware('admin.permission:reports')->name('reports.analytics');
     Route::get('/reports/export/pdf', [DashboardController::class, 'downloadReportPdf'])->middleware('admin.permission:reports')->name('reports.pdf');
+    Route::get('/reports/export/view', [DashboardController::class, 'viewReportPdf'])->middleware('admin.permission:reports')->name('reports.view');
+    Route::get('/reports/export/file', [DashboardController::class, 'streamReportPdf'])->middleware('admin.permission:reports')->name('reports.file');
 
     Route::get('/settings/signatories', [SignatorySettingsController::class, 'index'])
         ->middleware('admin.permission:settings')

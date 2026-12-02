@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DocumentSignatory;
 use App\Models\LeaveRequest;
+use setasign\Fpdi\Fpdi;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -115,19 +116,201 @@ class LeaveApplicationExportService
     /**
      * Official CS Form 6 as PDF (Excel COM, same filled workbook as Excel download).
      */
+    public function officialPdfPath(LeaveRequest $request): string
+    {
+        return storage_path('app/exports/Application_for_Leave_'.$request->id.'.pdf');
+    }
+
     public function generatePdf(LeaveRequest $request): string
     {
-        $excelPath = $this->generateExcel($request);
-        $pdfPath = preg_replace('/\.xlsx$/i', '.pdf', $excelPath) ?: ($excelPath.'.pdf');
+        $template = $request->dayCount() >= 60
+            ? resource_path('templates/form-6-above-60.pdf')
+            : resource_path('templates/form-6-below-60.pdf');
 
-        try {
-            return $this->convertExcelToPdf($excelPath, $pdfPath);
-        } catch (\Throwable $e) {
-            report($e);
-
-            // Hostinger / servers without Excel COM — print-faithful DomPDF Form 6.
-            return $this->generateDomPdf($request, $pdfPath);
+        if (is_file($template)) {
+            return $this->stampOfficialForm($request, $template, $this->officialPdfPath($request));
         }
+
+        return $this->generateDomPdf($request, $this->officialPdfPath($request));
+    }
+
+    /**
+     * Fill the Excel-printed CS Form No. 6. The live server has no Excel.
+     */
+    public function stampOfficialForm(LeaveRequest $request, string $template, string $pdfPath): string
+    {
+        $request->loadMissing(['staffUser', 'personnel', 'reviewer']);
+        $staff = $request->staffUser;
+        $parts = $staff?->formNameParts() ?? $this->splitName($staff->name ?? '');
+        $office = $request->office_department
+            ?: ($staff->department ?: 'Isabela National High School');
+        $position = $this->positionFor($request);
+        $salary = (string) ($request->salary ?: '');
+        $filingDate = ($request->created_at ?? now())->format('F d, Y');
+        $details = trim((string) ($request->leave_details ?: $request->reason));
+        $longLeave = $request->dayCount() >= 60;
+
+        $dir = dirname($pdfPath);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $pdf = new Fpdi('P', 'pt', [612, 1008]);
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetCompression(false);
+        $pdf->setSourceFile($template);
+        $background = $pdf->importPage(1);
+        $pdf->AddPage('P', [612, 1008]);
+        $pdf->useTemplate($background, 0, 0, 612, 1008);
+        $pdf->SetTextColor(0, 0, 0);
+
+        $this->formText($pdf, 24, 842, $office, 190, 9);
+        $this->formText($pdf, 302, 842, strtoupper($parts['last']), 95, 8);
+        $this->formText($pdf, 406, 842, strtoupper($parts['first']), 80, 8);
+        $this->formText($pdf, 495, 842, strtoupper($parts['middle']), 80, 8);
+        $this->coverFormBlank($pdf, 113, 815, 73, 11);
+        $this->formText($pdf, 116, 815, $filingDate, 68, 8);
+        $this->coverFormBlank($pdf, 291, 815, 150, 11);
+        $this->formText($pdf, 294, 815, $position, 145, 8);
+        if ($salary !== '') {
+            $this->coverFormBlank($pdf, 509, 815, 78, 11);
+            $this->formText($pdf, 512, 815, $salary, 72, 8);
+        }
+
+        $typeY = [
+            'Vacation Leave' => 750.8,
+            'Leave' => 750.8,
+            'Mandatory/Forced Leave' => 734.2,
+            'Sick Leave' => 717.6,
+            'Sick' => 717.6,
+            'Maternity Leave' => 701.0,
+            'Paternity Leave' => 684.4,
+            'Special Privilege Leave' => 667.8,
+            'Travel' => 667.8,
+            'Solo Parent Leave' => 651.2,
+            'Study Leave' => 634.6,
+            '10-Day VAWC Leave' => 618.0,
+            'Rehabilitation Privilege' => 601.4,
+            'Special Leave Benefits for Women' => 585.2,
+            'Special Emergency (Calamity) Leave' => 568.2,
+            'Emergency' => 568.2,
+            'Adoption Leave' => 551.2,
+            'Others' => 518.0,
+            'Other' => 518.0,
+        ];
+        $markY = $typeY[$request->leave_type] ?? 750.8;
+        $pdf->SetFont('Helvetica', 'B', 9);
+        $pdf->Text(27, $this->formY($markY), 'X');
+
+        $normalized = strtolower((string) $request->leave_type);
+        if (str_contains($normalized, 'sick') || $request->leave_type === 'Sick') {
+            $this->coverFormBlank($pdf, 479, 684.4, 109, 10);
+            $this->formText($pdf, 482, 684.4, $details, 104, 7);
+        } elseif (str_contains($normalized, 'study')) {
+            $this->formText($pdf, 420, 534.6, $details, 160, 7);
+        } elseif (in_array($request->leave_type, ['Others', 'Other'], true)) {
+            $this->coverFormBlank($pdf, 32, 501.4, 190, 10);
+            $this->formText($pdf, 34, 501.4, $details, 185, 7);
+        } else {
+            $this->coverFormBlank($pdf, 457, 734.2, 135, 10);
+            $this->formText($pdf, 460, 734.2, $details, 128, 7);
+        }
+
+        $days = (string) $request->dayCount();
+        $this->coverFormBlank($pdf, 39, 463.6, 208, 11);
+        $this->formText($pdf, 42, 463.6, $days.' working day(s)', 200, 8);
+        $this->coverFormBlank($pdf, 39, 430.2, 208, 11);
+        $this->formText(
+            $pdf,
+            42,
+            430.2,
+            $request->date_from->format('F d, Y').' - '.$request->date_to->format('F d, Y'),
+            200,
+            8
+        );
+
+        $pdf->SetFont('Helvetica', 'B', 9);
+        $commutationY = ($request->commutation ?? 'not_requested') === 'requested' ? 446.8 : 463.4;
+        $pdf->Text(350, $this->formY($commutationY), 'X');
+
+        $applicant = $staff?->officialLetterName() ?: strtoupper((string) ($staff->name ?? ''));
+        $this->formText($pdf, 465, 432, $applicant, 150, 8, true);
+
+        $this->coverFormBlank($pdf, 118, 358.9, 120, 11);
+        $this->formText($pdf, 122, 358.9, now()->format('F d, Y'), 112, 8);
+
+        if ($request->status === 'approved') {
+            $pdf->SetFont('Helvetica', 'B', 9);
+            $pdf->Text(350, $this->formY(358.9), 'X');
+            $this->coverFormBlank($pdf, 43, 234.5, 38, 9);
+            $this->formText($pdf, 44, 234.5, $days, 36, 8);
+        } elseif ($request->status === 'rejected') {
+            $this->formText($pdf, 470, 342.3, (string) $request->admin_notes, 110, 7);
+        }
+
+        $this->stampForm6Signatories($pdf, $longLeave);
+        $pdf->Output('F', $pdfPath);
+
+        if (! is_file($pdfPath)) {
+            throw new RuntimeException('Failed to create Application for Leave PDF.');
+        }
+
+        return $pdfPath;
+    }
+
+    protected function stampForm6Signatories(Fpdi $pdf, bool $longLeave): void
+    {
+        $schoolHead = DocumentSignatory::resolve('school_head');
+        $assistant = DocumentSignatory::resolve('assistant_sds');
+        $sds = DocumentSignatory::resolve('schools_division_superintendent');
+
+        if ($longLeave) {
+            $this->replaceFormName($pdf, 118.8, 282.4, 120, $schoolHead, 'MARIE ROSE P. RAMOS');
+            $this->replaceFormName($pdf, 392.7, 280.3, 180, $assistant, 'CHERYL R. RAMIRO');
+            $this->replaceFormName($pdf, 195.8, 169.7, 220, $sds, 'EDUARDO C. ESCORPISO');
+        } else {
+            $this->replaceFormName($pdf, 419.8, 280.3, 120, $schoolHead, 'MARIE ROSE P. RAMOS');
+            $this->replaceFormName($pdf, 220.1, 169.7, 180, $assistant, 'CHERYL R. RAMIRO');
+        }
+    }
+
+    protected function replaceFormName(Fpdi $pdf, float $x, float $baseline, float $width, ?string $name, string $printed): void
+    {
+        $name = trim((string) $name);
+        if ($name === '' || str_contains(strtoupper($name), strtoupper($printed))) {
+            return;
+        }
+
+        $this->coverFormBlank($pdf, $x, $baseline, $width, 11);
+        $this->formText($pdf, $x + ($width / 2), $baseline, $name, $width, 8, true);
+    }
+
+    protected function formY(float $baselineFromBottom): float
+    {
+        return 1008 - $baselineFromBottom;
+    }
+
+    protected function coverFormBlank(Fpdi $pdf, float $x, float $baselineFromBottom, float $width, float $height): void
+    {
+        $pdf->SetFillColor(255, 255, 255);
+        $pdf->Rect($x, $this->formY($baselineFromBottom) - ($height - 2), $width, $height, 'F');
+    }
+
+    protected function formText(Fpdi $pdf, float $x, float $baselineFromBottom, string $text, float $maxWidth, float $size, bool $center = false): void
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return;
+        }
+
+        $pdf->SetFont('Helvetica', '', $size);
+        while ($size > 6 && $pdf->GetStringWidth($text) > $maxWidth) {
+            $size -= 0.4;
+            $pdf->SetFont('Helvetica', '', $size);
+        }
+
+        $drawX = $center ? $x - ($pdf->GetStringWidth($text) / 2) : $x;
+        $pdf->Text($drawX, $this->formY($baselineFromBottom), $text);
     }
 
     /**
@@ -140,8 +323,7 @@ class LeaveApplicationExportService
         $parts = $staff?->formNameParts() ?? $this->splitName($staff->name ?? '');
         $office = $request->office_department
             ?: ($staff->department ?: 'Isabela National High School');
-        $position = $request->position
-            ?: ($staff->department ?: ($staff->personnel?->role ?? $staff->roleLabel()));
+        $position = $this->positionFor($request);
         $longLeave = $request->dayCount() >= 60;
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('reports.leave-form6-pdf', [
@@ -221,6 +403,23 @@ class LeaveApplicationExportService
         return $pdfPath;
     }
 
+    /**
+     * Position is the job title. A saved value that only repeats the office
+     * (for example a department code) is not printed in the position blank.
+     */
+    protected function positionFor(LeaveRequest $request): string
+    {
+        $staff = $request->staffUser;
+        $position = trim((string) $request->position);
+        $department = trim((string) ($staff->department ?? ''));
+
+        if ($position !== '' && ($department === '' || strcasecmp($position, $department) !== 0)) {
+            return $position;
+        }
+
+        return (string) ($staff->personnel?->role ?: $staff->roleLabel());
+    }
+
     protected function exportName(LeaveRequest $request): string
     {
         $staff = $request->staffUser;
@@ -233,8 +432,7 @@ class LeaveApplicationExportService
         $staff = $request->staffUser;
         $office = $request->office_department
             ?: ($staff->department ?: 'Isabela National High School');
-        $position = $request->position
-            ?: ($staff->department ?: ($staff->personnel?->role ?? $staff->roleLabel()));
+        $position = $this->positionFor($request);
         $salary = $request->salary ?: '';
         $filingDate = ($request->created_at ?? now())->format('F d, Y');
         $parts = $staff?->formNameParts() ?? $this->splitName($staff->name ?? '');

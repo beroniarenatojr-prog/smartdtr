@@ -11,7 +11,7 @@
             <h2 class="app-card-title">Attendance sheet (PDF)</h2>
         </div>
         <div class="app-card-body">
-            <form method="GET" action="{{ route('admin.reports.pdf') }}" class="space-y-4">
+            <form method="GET" action="{{ route('admin.reports.view') }}" target="_blank" class="space-y-4">
                 <div class="grid grid-cols-2 gap-4">
                     <div class="form-group">
                         <label class="form-label">From</label>
@@ -22,7 +22,7 @@
                         <input type="date" name="to" required class="form-input">
                     </div>
                 </div>
-                <button type="submit" class="btn-danger w-full">Export PDF</button>
+                <button type="submit" class="btn-primary w-full">View &amp; Print</button>
             </form>
         </div>
     </div>

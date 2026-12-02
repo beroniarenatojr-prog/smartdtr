@@ -462,25 +462,78 @@ class DashboardController extends Controller
         }
     }
 
-    public function downloadReportPdf(Request $request)
+    public function downloadReportPdf(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'from' => 'required|date',
             'to' => 'required|date|after_or_equal:from',
         ]);
 
-        $matrix = $this->reportService->buildWideAttendanceMatrix($validated['from'], $validated['to']);
-        $layout = $this->reportService->buildPrintableAttendanceLayout(
-            $matrix,
-            $validated['from'],
-            $validated['to']
-        );
+        return redirect()->route('admin.reports.view', $validated);
+    }
+
+    public function viewReportPdf(Request $request): View|RedirectResponse
+    {
+        $validated = $request->validate([
+            'from' => 'required|date',
+            'to' => 'required|date|after_or_equal:from',
+        ]);
+
+        try {
+            $this->writeReportPdf($validated['from'], $validated['to']);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('admin.reports')
+                ->with('error', 'Report preview failed: '.$e->getMessage());
+        }
+
+        return view('admin.dtr-preview', [
+            'title' => $validated['from'].' to '.$validated['to'],
+            'heading' => 'Attendance report',
+            'fileUrl' => route('admin.reports.file', $validated),
+        ]);
+    }
+
+    public function streamReportPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'from' => 'required|date',
+            'to' => 'required|date|after_or_equal:from',
+        ]);
+
+        $path = $this->reportPdfPath($validated['from'], $validated['to']);
+        if (! is_file($path)) {
+            $path = $this->writeReportPdf($validated['from'], $validated['to']);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'report_'.$validated['from'].'_'.$validated['to'].'.pdf');
+    }
+
+    protected function reportPdfPath(string $from, string $to): string
+    {
+        return storage_path('app/exports/report_'.$from.'_'.$to.'.pdf');
+    }
+
+    protected function writeReportPdf(string $from, string $to): string
+    {
+        $matrix = $this->reportService->buildWideAttendanceMatrix($from, $to);
+        $layout = $this->reportService->buildPrintableAttendanceLayout($matrix, $from, $to);
         $pdf = Pdf::loadView('reports.range-pdf', [
             'layout' => $layout,
-            'from' => $validated['from'],
-            'to' => $validated['to'],
+            'from' => $from,
+            'to' => $to,
         ])->setPaper('legal', 'landscape');
 
-        return $pdf->download('report_'.$validated['from'].'_'.$validated['to'].'.pdf');
+        $path = $this->reportPdfPath($from, $to);
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $pdf->save($path);
+
+        return $path;
     }
 }

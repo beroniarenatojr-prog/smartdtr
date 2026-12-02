@@ -57,10 +57,7 @@
                         <div class="text-xs text-slate-400 space-y-1">
                             <div>{{ $req->reviewer?->username ?? '—' }}<br>{{ $req->reviewed_at?->format('M d, Y') }}</div>
                             @if($req->status === 'approved')
-                            <div class="flex flex-col gap-1 mt-1">
-                                <a href="{{ route('admin.hr.leave.print', $req) }}" class="btn-secondary btn-sm inline-block text-center">Excel</a>
-                                <a href="{{ route('admin.hr.leave.pdf', $req) }}" class="btn-danger btn-sm inline-block text-center">PDF</a>
-                            </div>
+                            <a href="{{ route('admin.hr.leave.view', $req) }}" target="_blank" class="btn-primary btn-sm inline-block text-center mt-1">View &amp; Print</a>
                             @endif
                         </div>
                         @endif
@@ -74,7 +71,4 @@
     </div>
 </div>
 
-@if(session('auto_download_excel'))
-<iframe src="{{ session('auto_download_excel') }}" class="hidden" title="Download Application for Leave"></iframe>
-@endif
 @endsection

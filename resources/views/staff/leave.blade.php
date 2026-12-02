@@ -5,7 +5,7 @@
 @section('content')
 <div class="mb-6">
     <h1 class="text-2xl font-bold text-primary-900">Application for Leave</h1>
-    <p class="text-slate-500 text-sm">Civil Service Form No. 6 — submit for HR approval, then download Excel or PDF to print</p>
+    <p class="text-slate-500 text-sm">Civil Service Form No. 6 — submit for HR approval, then view and print the official form</p>
 </div>
 
 <div class="grid lg:grid-cols-3 gap-6">
@@ -20,7 +20,7 @@
                 </div>
                 <div>
                     <label class="form-label">Position</label>
-                    <input type="text" name="position" value="{{ old('position', $staff->department ?: $staff->roleLabel()) }}" class="form-input">
+                    <input type="text" name="position" value="{{ old('position', $staff->personnel?->role ?: $staff->roleLabel()) }}" class="form-input">
                 </div>
                 <div>
                     <label class="form-label">Salary <span class="text-slate-400 font-normal">(optional)</span></label>
@@ -95,10 +95,7 @@
                         <td class="text-slate-500 text-xs">{{ $req->admin_notes ?? '—' }}</td>
                         <td>
                             @if($req->status === 'approved')
-                            <div class="flex flex-col gap-1 min-w-[7.5rem]">
-                                <a href="{{ route('staff.leave.print', $req) }}" class="btn-secondary btn-sm text-center">Excel</a>
-                                <a href="{{ route('staff.leave.pdf', $req) }}" class="btn-danger btn-sm text-center">PDF</a>
-                            </div>
+                            <a href="{{ route('staff.leave.view', $req) }}" target="_blank" class="btn-primary btn-sm text-center">View &amp; Print</a>
                             @endif
                         </td>
                     </tr>

@@ -143,38 +143,54 @@ class HrController extends Controller
             $validated['admin_notes'] ?? null
         );
 
-        return $this->backWithEmailStatus(
-            'Leave request approved. Opening Application for Leave Excel…',
-            ['auto_download_excel' => route('admin.hr.leave.print', $leaveRequest)]
-        );
+        return $this->backWithEmailStatus('Leave request approved. Use View & Print to open Civil Service Form No. 6.');
     }
 
-    public function printLeave(LeaveRequest $leaveRequest): BinaryFileResponse
+    public function printLeave(LeaveRequest $leaveRequest): RedirectResponse
+    {
+        return $this->printLeavePdf($leaveRequest);
+    }
+
+    public function printLeavePdf(LeaveRequest $leaveRequest): RedirectResponse
     {
         abort_unless($leaveRequest->status === 'approved', 403);
 
-        $path = $this->leaveApplicationExport->generateExcel($leaveRequest);
-
-        return response()->download($path, basename($path), [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return redirect()->route('admin.hr.leave.view', $leaveRequest);
     }
 
-    public function printLeavePdf(LeaveRequest $leaveRequest): BinaryFileResponse|RedirectResponse
+    public function viewLeave(LeaveRequest $leaveRequest): View|RedirectResponse
     {
         abort_unless($leaveRequest->status === 'approved', 403);
+        $leaveRequest->loadMissing('staffUser');
 
         try {
-            $path = $this->leaveApplicationExport->generatePdf($leaveRequest);
-
-            return response()->download($path, basename($path), [
-                'Content-Type' => 'application/pdf',
-            ]);
+            $this->leaveApplicationExport->generatePdf($leaveRequest);
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Leave PDF download failed: '.$e->getMessage());
+            return redirect()
+                ->route('admin.hr.leave-requests')
+                ->with('error', 'Leave preview failed: '.$e->getMessage());
         }
+
+        return view('admin.dtr-preview', [
+            'title' => $leaveRequest->staffUser?->name ?? 'Application for Leave',
+            'heading' => 'Civil Service Form No. 6',
+            'fileUrl' => route('admin.hr.leave.file', $leaveRequest),
+        ]);
+    }
+
+    public function streamLeave(LeaveRequest $leaveRequest)
+    {
+        abort_unless($leaveRequest->status === 'approved', 403);
+
+        $path = $this->leaveApplicationExport->officialPdfPath($leaveRequest);
+        if (! is_file($path)) {
+            $path = $this->leaveApplicationExport->generatePdf($leaveRequest);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'Application_for_Leave_'.$leaveRequest->id.'.pdf');
     }
 
     public function rejectLeave(Request $request, LeaveRequest $leaveRequest): RedirectResponse

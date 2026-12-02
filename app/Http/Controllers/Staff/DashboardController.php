@@ -133,7 +133,7 @@ class DashboardController extends Controller
         $leaveRequest = LeaveRequest::create([
             ...$validated,
             'office_department' => $validated['office_department'] ?? ($staff->department ?: 'Isabela National High School'),
-            'position' => $validated['position'] ?? ($staff->department ?: $staff->roleLabel()),
+            'position' => $validated['position'] ?? ($staff->personnel?->role ?: $staff->roleLabel()),
             'leave_details' => $validated['leave_details'] ?? $validated['reason'],
             'commutation' => $validated['commutation'] ?? 'not_requested',
             'staff_user_id' => $staff->id,
@@ -151,38 +151,60 @@ class DashboardController extends Controller
         return back()->with('success', 'Leave request submitted. HR will review your application.');
     }
 
-    public function printLeave(LeaveRequest $leaveRequest): BinaryFileResponse
+    public function printLeave(LeaveRequest $leaveRequest): RedirectResponse
     {
-        $staff = $this->staffUser();
-
-        abort_unless($leaveRequest->staff_user_id === $staff->id, 403);
-        abort_unless($leaveRequest->status === 'approved', 403);
-
-        $path = $this->leaveApplicationExport->generateExcel($leaveRequest);
-
-        return response()->download($path, basename($path), [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return $this->printLeavePdf($leaveRequest);
     }
 
-    public function printLeavePdf(LeaveRequest $leaveRequest): BinaryFileResponse|RedirectResponse
+    public function printLeavePdf(LeaveRequest $leaveRequest): RedirectResponse
     {
-        $staff = $this->staffUser();
+        $this->authorizeOwnApprovedLeave($leaveRequest);
 
-        abort_unless($leaveRequest->staff_user_id === $staff->id, 403);
-        abort_unless($leaveRequest->status === 'approved', 403);
+        return redirect()->route('staff.leave.view', $leaveRequest);
+    }
+
+    public function viewLeave(LeaveRequest $leaveRequest): View|RedirectResponse
+    {
+        $this->authorizeOwnApprovedLeave($leaveRequest);
 
         try {
-            $path = $this->leaveApplicationExport->generatePdf($leaveRequest);
-
-            return response()->download($path, basename($path), [
-                'Content-Type' => 'application/pdf',
-            ]);
+            $this->leaveApplicationExport->generatePdf($leaveRequest);
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Leave PDF download failed: '.$e->getMessage());
+            return redirect()
+                ->route('staff.leave')
+                ->with('error', 'Leave preview failed: '.$e->getMessage());
         }
+
+        $leaveRequest->loadMissing('staffUser');
+
+        return view('admin.dtr-preview', [
+            'title' => $leaveRequest->staffUser?->name ?? 'Application for Leave',
+            'heading' => 'Civil Service Form No. 6',
+            'fileUrl' => route('staff.leave.file', $leaveRequest),
+        ]);
+    }
+
+    public function streamLeave(LeaveRequest $leaveRequest)
+    {
+        $this->authorizeOwnApprovedLeave($leaveRequest);
+
+        $path = $this->leaveApplicationExport->officialPdfPath($leaveRequest);
+        if (! is_file($path)) {
+            $path = $this->leaveApplicationExport->generatePdf($leaveRequest);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'Application_for_Leave_'.$leaveRequest->id.'.pdf');
+    }
+
+    protected function authorizeOwnApprovedLeave(LeaveRequest $leaveRequest): void
+    {
+        $staff = $this->staffUser();
+
+        abort_unless($leaveRequest->staff_user_id === $staff->id, 403);
+        abort_unless($leaveRequest->status === 'approved', 403);
     }
 
     public function locator(): View

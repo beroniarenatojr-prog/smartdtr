@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>View DTR — {{ $title }}</title>
+    <title>{{ $heading ?? 'View document' }} — {{ $title }}</title>
     <style>
         html, body { margin: 0; height: 100%; background: #e7eef5; font-family: Arial, sans-serif; }
         .bar {
@@ -33,7 +33,7 @@
 </head>
 <body>
     <div class="bar">
-        <p>Civil Service Form No. 48 — {{ $title }}. Use Print to send this page to the printer.</p>
+        <p>{{ $heading ?? 'Civil Service Form No. 48' }} — {{ $title }}. Use Print to send this page to the printer.</p>
         <button type="button" onclick="document.getElementById('dtr-frame').contentWindow.print()">Print</button>
     </div>
     <iframe id="dtr-frame" title="DTR preview" src="{{ $fileUrl }}#toolbar=0&amp;navpanes=0"></iframe>
