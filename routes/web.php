@@ -19,7 +19,6 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\Staff\AuthController as StaffAuthController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
-use App\Http\Controllers\Staff\FaceEnrollmentController as StaffFaceEnrollmentController;
 use App\Http\Controllers\Staff\File201Controller as StaffFile201Controller;
 use App\Http\Controllers\PwaController;
 use Illuminate\Support\Facades\Route;
@@ -137,8 +136,8 @@ Route::middleware('auth.staff')->prefix('staff')->name('staff.')->group(function
         Route::delete('/schedule/override/{override}', [StaffDashboardController::class, 'destroyOverride'])->name('schedule.override.destroy');
     });
     Route::get('/attendance', [StaffDashboardController::class, 'attendance'])->name('attendance');
-    Route::get('/faces', [StaffFaceEnrollmentController::class, 'show'])->name('faces');
-    Route::post('/faces', [StaffFaceEnrollmentController::class, 'store'])->name('faces.store');
+    Route::get('/faces', fn () => redirect()->route('staff.dashboard'))->name('faces');
+    Route::post('/faces', fn () => redirect()->route('staff.dashboard'))->name('faces.store');
     Route::get('/profile', [StaffDashboardController::class, 'profile'])->name('profile');
     Route::post('/profile/email-change', [StaffDashboardController::class, 'requestEmailChange'])->name('profile.email.request');
     Route::post('/avatar', [AvatarController::class, 'upload'])->name('avatar.upload');

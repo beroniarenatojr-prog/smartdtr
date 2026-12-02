@@ -36,7 +36,6 @@
             @unless($staff->isAttendanceOnly())
             <a href="{{ route('staff.leave') }}" class="btn-primary">Request Leave</a>
             @endunless
-            <a href="{{ route('staff.faces') }}" class="{{ $staff->isAttendanceOnly() ? 'btn-primary' : 'btn-secondary' }}">Register My Face</a>
             <a href="{{ route('staff.attendance') }}" class="btn-secondary">View Attendance</a>
             <a href="{{ route('staff.profile') }}" class="btn-secondary">My Profile</a>
         </div>

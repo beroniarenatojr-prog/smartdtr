@@ -38,9 +38,6 @@
         <x-sidebar-link href="{{ route('staff.attendance') }}" label="My Attendance" :active="request()->routeIs('staff.attendance')">
             <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></x-slot:icon>
         </x-sidebar-link>
-        <x-sidebar-link href="{{ route('staff.faces') }}" label="Register My Face" :active="request()->routeIs('staff.faces*')">
-            <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></x-slot:icon>
-        </x-sidebar-link>
         @unless(auth('staff')->user()?->isAttendanceOnly())
         <x-sidebar-link href="{{ route('staff.schedule') }}" label="My Schedule" :active="request()->routeIs('staff.schedule*')">
             <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></x-slot:icon>

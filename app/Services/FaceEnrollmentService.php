@@ -103,7 +103,7 @@ class FaceEnrollmentService
                 $staff,
                 'Face photos approved',
                 'Your face photos were approved. The attendance camera will recognize you shortly.',
-                route('staff.faces')
+                route('staff.dashboard')
             );
         }
 
@@ -134,7 +134,7 @@ class FaceEnrollmentService
                 $enrollment->staffUser,
                 'Face photos declined',
                 $message,
-                route('staff.faces')
+                route('staff.dashboard')
             );
         }
 
