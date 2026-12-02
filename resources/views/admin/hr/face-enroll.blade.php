@@ -8,7 +8,7 @@
     subtitle="Register {{ $personnel->name }} using three separate blink-verified captures."
 >
     <x-slot:actions>
-        <a href="{{ route('admin.hr.faces') }}" class="btn-secondary">Back to Face Enrollment</a>
+        <a href="{{ route('admin.personnel') }}" class="btn-secondary">Back to Personnel</a>
     </x-slot:actions>
 </x-page-header>
 
@@ -142,7 +142,7 @@ const detailText = document.getElementById('camera-detail');
 const counter = document.getElementById('capture-counter');
 const notice = document.getElementById('camera-notice');
 const savedCount = {{ (int) $savedCount }};
-const facesListUrl = @json(route('admin.hr.faces'));
+const facesListUrl = @json(route('admin.personnel'));
 const employeeName = @json($personnel->name);
 
 let landmarker = null;

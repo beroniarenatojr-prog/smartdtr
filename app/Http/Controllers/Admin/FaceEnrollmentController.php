@@ -16,13 +16,6 @@ class FaceEnrollmentController extends Controller
         protected FaceSampleEnrollmentService $faceSamples
     ) {}
 
-    public function index(): View
-    {
-        $personnel = Personnel::active()->orderBy('name')->get();
-
-        return view('admin.hr.faces', compact('personnel'));
-    }
-
     public function enroll(Personnel $personnel): View
     {
         if (! $this->adminUser()->canWrite()) {
@@ -76,12 +69,12 @@ class FaceEnrollmentController extends Controller
                 'ok' => true,
                 'message' => $message,
                 'sample_count' => $personnel->fresh()->faceSampleCount(),
-                'redirect' => route('admin.hr.faces'),
+                'redirect' => route('admin.personnel'),
             ]);
         }
 
         return redirect()
-            ->route('admin.hr.faces')
+            ->route('admin.personnel')
             ->with('success', $message);
     }
 

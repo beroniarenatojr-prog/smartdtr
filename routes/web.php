@@ -160,7 +160,7 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/personnel/{personnel}/deactivate', [PersonnelManageController::class, 'deactivate'])->middleware('admin.permission:personnel')->name('personnel.deactivate');
     Route::post('/personnel/{personnel}/activate', [PersonnelManageController::class, 'activate'])->middleware('admin.permission:personnel')->name('personnel.activate');
 
-    Route::get('/hr/faces', [FaceEnrollmentController::class, 'index'])->middleware('admin.permission:hr')->name('hr.faces');
+    Route::get('/hr/faces', fn () => redirect()->route('admin.personnel'))->middleware('admin.permission:personnel')->name('hr.faces');
     Route::get('/hr/faces/{personnel}/enroll', [FaceEnrollmentController::class, 'enroll'])->middleware('admin.permission:hr')->name('hr.faces.enroll');
     Route::post('/hr/faces/{personnel}/enroll', [FaceEnrollmentController::class, 'store'])->middleware('admin.permission:hr')->name('hr.faces.store');
 

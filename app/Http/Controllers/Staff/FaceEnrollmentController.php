@@ -73,7 +73,7 @@ class FaceEnrollmentController extends Controller
         $this->notifications->notifyAllAdmins(
             'Employee face registered',
             "{$staff->name} registered face samples for the attendance kiosk.",
-            route('admin.hr.faces')
+            route('admin.personnel')
         );
 
         $message = 'Your face was registered. The Raspberry Pi attendance camera will recognize you shortly.';

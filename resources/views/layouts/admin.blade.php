@@ -49,14 +49,11 @@
 
         <p class="sidebar-section">HR & People</p>
         @if(adminCan('personnel'))
-        <x-sidebar-link href="{{ route('admin.personnel') }}" label="Personnel" :active="request()->routeIs('admin.personnel*')">
+        <x-sidebar-link href="{{ route('admin.personnel') }}" label="Personnel" :active="request()->routeIs('admin.personnel*', 'admin.hr.faces*')">
             <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
         </x-sidebar-link>
         @endif
         @if(adminCan('hr'))
-        <x-sidebar-link href="{{ route('admin.hr.faces') }}" label="Face Enrollment" :active="request()->routeIs('admin.hr.faces*')" title="Admin camera face enrollment">
-            <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M4 7h4"/><path d="M16 7h4"/></svg></x-slot:icon>
-        </x-sidebar-link>
         <x-sidebar-link href="{{ route('admin.hr.staff') }}" label="Employee Accounts" :badge="$pendingStaff" badge-variant="danger" :active="request()->routeIs('admin.hr.staff*')" title="{{ $pendingStaff ? $pendingStaff.' pending employee account'.($pendingStaff === 1 ? '' : 's') : 'Employee Accounts' }}">
             <x-slot:icon><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></x-slot:icon>
         </x-sidebar-link>

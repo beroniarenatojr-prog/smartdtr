@@ -27,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($request->routeIs('admin.hr.faces.store')) {
                 return redirect()
-                    ->route('admin.hr.faces')
+                    ->route('admin.personnel')
                     ->with('error', $message);
             }
 

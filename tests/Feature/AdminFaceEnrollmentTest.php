@@ -100,7 +100,7 @@ class AdminFaceEnrollmentTest extends TestCase
                 ],
                 'blink_verifications' => ['1', '1', '1'],
             ])
-            ->assertRedirect(route('admin.hr.faces'));
+            ->assertRedirect(route('admin.personnel'));
 
         $this->assertFalse(Storage::disk('faces')->exists($personnel->id.'/old.jpg'));
         $this->assertCount(3, Storage::disk('faces')->files((string) $personnel->id));
@@ -146,7 +146,7 @@ class AdminFaceEnrollmentTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('redirect', route('admin.hr.faces'));
+            ->assertJsonPath('redirect', route('admin.personnel'));
 
         $this->assertCount(3, Storage::disk('faces')->files((string) $personnel->id));
     }

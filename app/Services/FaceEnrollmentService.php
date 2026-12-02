@@ -47,7 +47,7 @@ class FaceEnrollmentService
         $this->notifications->notifyAllAdmins(
             'Face photos pending',
             "{$staff->name} submitted face photos for the attendance camera.",
-            route('admin.hr.faces')
+            route('admin.personnel')
         );
 
         return $enrollment;
