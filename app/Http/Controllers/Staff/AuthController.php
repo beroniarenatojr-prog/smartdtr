@@ -57,6 +57,7 @@ class AuthController extends Controller
             'phone' => 'nullable|regex:/^09[0-9]{9}$/|unique:staff_users,phone',
             'password' => ['required', 'string', 'confirmed', new StrongPassword],
             'department' => 'nullable|string|max:100|regex:/^[\p{L}]+(?:[ .&\/\-][\p{L}]+)*$/u',
+            'employment_type' => 'required|in:teaching,non_teaching',
             'images' => ['required', 'array', 'size:3'],
             'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg', 'max:5120', 'dimensions:min_width=320,min_height=240'],
             'blink_verifications' => ['required', 'array', 'size:3'],
@@ -70,6 +71,8 @@ class AuthController extends Controller
             'phone.regex' => 'Mobile number must be 11 digits starting with 09.',
             'phone.unique' => 'This mobile number is already registered to another account.',
             'department.regex' => 'Department may contain letters only.',
+            'employment_type.required' => 'Choose whether you are teaching or non-teaching.',
+            'employment_type.in' => 'Choose whether you are teaching or non-teaching.',
             'images.required' => 'Register your face with three blink captures before creating the account.',
             'images.size' => 'Register your face with three blink captures before creating the account.',
             'blink_verifications.required' => 'Each of the three face captures must have its own verified blink.',
@@ -79,6 +82,7 @@ class AuthController extends Controller
 
         $personnelId = null;
         $staff = null;
+        $isTeaching = $validated['employment_type'] === 'teaching';
 
         try {
             DB::beginTransaction();
@@ -99,13 +103,13 @@ class AuthController extends Controller
                     $validated['suffix'] ?? null
                 ),
                 'username' => null,
-                'role' => 'employee',
+                'role' => $isTeaching ? 'teacher' : 'non_teaching',
                 'status' => 'pending',
             ]);
 
             $personnel = Personnel::create([
                 'name' => $staff->name,
-                'role' => 'Employee',
+                'role' => $isTeaching ? 'Teacher' : 'Non-Teaching',
                 'employee_number' => StaffUser::nextEmployeeNumber(),
                 'is_active' => false,
                 'deactivated_at' => now(),

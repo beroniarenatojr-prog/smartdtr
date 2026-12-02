@@ -34,6 +34,7 @@ class FaceEnrollmentWithoutPythonTest extends TestCase
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'department' => 'Science',
+            'employment_type' => 'teaching',
             'images' => [
                 UploadedFile::fake()->image('capture-1.jpg', 640, 480),
                 UploadedFile::fake()->image('capture-2.jpg', 640, 480),

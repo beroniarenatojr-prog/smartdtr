@@ -25,6 +25,9 @@ class StaffRegistrationFaceTest extends TestCase
     {
         $this->get(route('staff.register'))
             ->assertOk()
+            ->assertSee('Employee Type')
+            ->assertSee('Teaching')
+            ->assertSee('Non-Teaching')
             ->assertSee('Facial recognition')
             ->assertSee('Blink three times')
             ->assertSee('Start Camera')
@@ -37,6 +40,39 @@ class StaffRegistrationFaceTest extends TestCase
             ->assertSessionHasErrors('images');
 
         $this->assertDatabaseCount('staff_users', 0);
+    }
+
+    public function test_registration_saves_teaching_or_non_teaching(): void
+    {
+        Mail::fake();
+        Storage::fake('faces');
+        $this->mockValidator();
+
+        $this->post(route('staff.register'), $this->account([
+            'email' => 'teacher.face@example.test',
+            'employment_type' => 'teaching',
+            'images' => $this->captures(),
+            'blink_verifications' => ['1', '1', '1'],
+        ]))->assertRedirect(route('staff.verify-email'));
+
+        $teacher = StaffUser::query()->where('email', 'teacher.face@example.test')->firstOrFail();
+        $this->assertSame('teacher', $teacher->role);
+        $this->assertSame('Teacher', $teacher->personnel->role);
+        $this->assertFalse($teacher->personnel->eligibleForLeaveCard($teacher->role));
+
+        $this->mockValidator();
+        $this->post(route('staff.register'), $this->account([
+            'email' => 'office.face@example.test',
+            'employment_type' => 'non_teaching',
+            'images' => $this->captures(),
+            'blink_verifications' => ['1', '1', '1'],
+        ]))->assertRedirect(route('staff.verify-email'));
+
+        $office = StaffUser::query()->where('email', 'office.face@example.test')->firstOrFail();
+        $this->assertSame('non_teaching', $office->role);
+        $this->assertSame('Non-Teaching', $office->personnel->role);
+        $this->assertTrue($office->isNonTeaching());
+        $this->assertTrue($office->personnel->eligibleForLeaveCard($office->role));
     }
 
     public function test_registration_saves_face_samples_until_hr_approves(): void
@@ -211,6 +247,7 @@ class StaffRegistrationFaceTest extends TestCase
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'department' => 'Science',
+            'employment_type' => 'non_teaching',
         ], $overrides);
     }
 

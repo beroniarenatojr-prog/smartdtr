@@ -86,6 +86,20 @@
                 @enderror
             </div>
             <div class="form-group">
+                <label class="form-label" for="employment_type">Employee Type</label>
+                <select id="employment_type" name="employment_type" required
+                    class="form-select @error('employment_type') form-input-error @enderror">
+                    <option value="" @selected(old('employment_type', '') === '')>Teaching or non-teaching</option>
+                    <option value="teaching" @selected(old('employment_type') === 'teaching')>Teaching</option>
+                    <option value="non_teaching" @selected(old('employment_type') === 'non_teaching')>Non-Teaching</option>
+                </select>
+                @error('employment_type')
+                    <p class="form-error">{{ $message }}</p>
+                @else
+                    <p class="text-xs text-slate-400 mt-1">Choose whether you are teaching or non-teaching personnel.</p>
+                @enderror
+            </div>
+            <div class="form-group">
                 <label class="form-label">Department</label>
                 <input type="text" name="department" value="{{ old('department') }}"
                     maxlength="100"
