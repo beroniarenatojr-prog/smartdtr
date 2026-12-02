@@ -11,6 +11,32 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <x-styles />
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        .page-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F5F7FA;
+        }
+        .page-loader.is-done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity .2s ease, visibility .2s ease;
+        }
+        .page-loader-logo {
+            width: 96px;
+            height: 96px;
+            object-fit: contain;
+            animation: page-loader-spin .9s linear infinite;
+        }
+        @keyframes page-loader-spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body
     class="@yield('body_class', 'app-body')"
@@ -62,6 +88,72 @@
     "
     @keydown.escape.window="sidebarOpen = false"
 >
+    <div id="page-loader" class="page-loader" role="status" aria-live="polite" aria-label="Loading">
+        <img src="{{ asset('images/inhs-logo.png') }}" alt="" class="page-loader-logo">
+    </div>
+    <script>
+        (function () {
+            var loader = document.getElementById('page-loader');
+            if (!loader) return;
+
+            function hideLoader() {
+                loader.classList.add('is-done');
+                loader.setAttribute('aria-hidden', 'true');
+            }
+
+            function showLoader() {
+                loader.classList.remove('is-done');
+                loader.removeAttribute('aria-hidden');
+            }
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) hideLoader();
+            });
+            window.addEventListener('load', hideLoader);
+            setTimeout(hideLoader, 8000);
+
+            document.addEventListener('click', function (event) {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                var link = event.target.closest('a[href]');
+                if (!link || link.hasAttribute('download') || link.hasAttribute('data-no-loader')) {
+                    return;
+                }
+                if (link.target && link.target !== '_self') {
+                    return;
+                }
+                var href = link.getAttribute('href');
+                if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) {
+                    return;
+                }
+                var url;
+                try {
+                    url = new URL(href, window.location.href);
+                } catch (error) {
+                    return;
+                }
+                if (url.origin !== window.location.origin) {
+                    return;
+                }
+                if (url.pathname === window.location.pathname && url.search === window.location.search) {
+                    return;
+                }
+                showLoader();
+            });
+
+            document.addEventListener('submit', function (event) {
+                var form = event.target;
+                if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.hasAttribute('data-no-loader')) {
+                    return;
+                }
+                if (form.target && form.target !== '_self') {
+                    return;
+                }
+                showLoader();
+            });
+        })();
+    </script>
     @hasSection('sidebar')
         <div class="app-shell">
             @yield('sidebar')

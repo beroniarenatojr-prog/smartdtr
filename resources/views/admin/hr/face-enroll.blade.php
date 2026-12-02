@@ -67,7 +67,7 @@
             </div>
 
             <form id="enrollment-form" method="POST" action="{{ route('admin.hr.faces.store', $personnel) }}"
-                enctype="multipart/form-data" class="mt-6">
+                enctype="multipart/form-data" class="mt-6" data-no-loader>
                 @csrf
                 <input id="captured-images" type="file" name="images[]" accept="image/jpeg" multiple hidden>
                 <input type="hidden" name="blink_verifications[]" value="1">
