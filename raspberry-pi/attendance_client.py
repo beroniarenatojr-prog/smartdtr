@@ -189,19 +189,28 @@ def subnet_hosts(ip):
 
 
 def discover_api_base():
-    """Find the laptop SMART-DTR API on the current LAN. No internet required."""
+    """Prefer the configured live API; only fall back to LAN search when allowed."""
     hints = []
-    cached = cached_api_base()
-    if cached:
-        hints.append(cached)
+    # Hosted .env must win over a stale laptop IP in .api-endpoint.
     if ENV_API_BASE:
         hints.append(ENV_API_BASE.rstrip("/"))
     current = current_api_base()
     if current:
         hints.append(current.rstrip("/"))
+    cached = cached_api_base()
+    if cached:
+        hints.append(cached)
 
+    seen = set()
+    ordered = []
     for base in hints:
-        if probe_base(base, timeout=1.2):
+        if base and base not in seen:
+            seen.add(base)
+            ordered.append(base)
+
+    for base in ordered:
+        timeout = 3.0 if base.startswith("https://") else 1.2
+        if probe_base(base, timeout=timeout):
             return base
 
     if not API_DISCOVER:
@@ -535,13 +544,13 @@ def heartbeat_loop(stop_event, link):
         else:
             link["ok"] = False
 
-        if not link.get("ok") and API_DISCOVER:
+        if not link.get("ok"):
             now = time.time()
             if now - last_discover >= 15:
                 last_discover = now
-                print("Server offline — searching this Wi-Fi again...")
+                print("Server offline — retrying API endpoint...")
                 if discover_and_apply():
-                    link["ok"] = True
+                    link["ok"] = probe_server()
 
         if stop_event.wait(20):
             return
