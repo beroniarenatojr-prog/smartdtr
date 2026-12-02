@@ -227,6 +227,10 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/dtr', [DashboardController::class, 'dtr'])->middleware('admin.permission:dtr')->name('dtr');
     Route::get('/reports/dtr/pdf', [DashboardController::class, 'downloadDtrPdf'])->middleware('admin.permission:dtr')->name('dtr.pdf');
     Route::get('/reports/dtr/bulk', [DashboardController::class, 'downloadBulkDtr'])->middleware('admin.permission:dtr')->name('dtr.bulk');
+    Route::get('/reports/dtr/view', [DashboardController::class, 'viewDtrPdf'])->middleware('admin.permission:dtr')->name('dtr.view');
+    Route::get('/reports/dtr/view-all', [DashboardController::class, 'viewBulkDtr'])->middleware('admin.permission:dtr')->name('dtr.view-all');
+    Route::get('/reports/dtr/file', [DashboardController::class, 'streamDtrPdf'])->middleware('admin.permission:dtr')->name('dtr.file');
+    Route::get('/reports/dtr/file-all', [DashboardController::class, 'streamBulkDtr'])->middleware('admin.permission:dtr')->name('dtr.file-all');
 
     Route::get('/reports', [DashboardController::class, 'reports'])->middleware('admin.permission:reports')->name('reports');
     Route::get('/reports/analytics/print', [DashboardController::class, 'printOfficeAnalytics'])->middleware('admin.permission:reports')->name('reports.analytics');

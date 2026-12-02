@@ -146,6 +146,36 @@ class DtrExportService
     }
 
     /**
+     * Time columns are already labeled A.M., P.M., or Overtime, and they are only
+     * about 31pt wide. "10:00 AM" spills into the next column, so the printed cell
+     * keeps the clock time.
+     */
+    public function form48CellLabel(?string $value): string
+    {
+        $value = trim((string) $value);
+        if (preg_match('/^(\d{1,2}:\d{2})\s*(AM|PM|NN)$/i', $value, $matches)) {
+            return $matches[1];
+        }
+
+        return $value;
+    }
+
+    /**
+     * Measured from the Excel-printed Form 48 sheet (points, origin top-left).
+     *
+     * @return list<array{nameCenter:float,nameWidth:float,monthX:float,monthWidth:float,timeX:float,timeWidth:float,sigCenter:float,sigWidth:float,verCenter:float,verWidth:float}>
+     */
+    public function form48Copies(): array
+    {
+        return [
+            ['nameCenter' => 135.0, 'nameWidth' => 194.0, 'monthX' => 100.0, 'monthWidth' => 115.0, 'timeX' => 48.8, 'timeWidth' => 31.2, 'sigCenter' => 164.9, 'sigWidth' => 118.0, 'verCenter' => 135.0, 'verWidth' => 194.0],
+            ['nameCenter' => 351.95, 'nameWidth' => 190.0, 'monthX' => 315.0, 'monthWidth' => 115.0, 'timeX' => 263.9, 'timeWidth' => 31.2, 'sigCenter' => 379.9, 'sigWidth' => 118.0, 'verCenter' => 351.95, 'verWidth' => 190.0],
+            ['nameCenter' => 568.95, 'nameWidth' => 194.0, 'monthX' => 534.0, 'monthWidth' => 115.0, 'timeX' => 482.7, 'timeWidth' => 31.2, 'sigCenter' => 598.7, 'sigWidth' => 118.0, 'verCenter' => 568.95, 'verWidth' => 194.0],
+            ['nameCenter' => 785.9, 'nameWidth' => 190.0, 'monthX' => 749.0, 'monthWidth' => 115.0, 'timeX' => 697.8, 'timeWidth' => 31.2, 'sigCenter' => 813.7, 'sigWidth' => 118.0, 'verCenter' => 785.9, 'verWidth' => 190.0],
+        ];
+    }
+
+    /**
      * Use official attendance times when they differ from raw scans (manual correction).
      *
      * @param  \Illuminate\Support\Collection<int, AttendanceLog>  $dayLogs
@@ -504,9 +534,22 @@ class DtrExportService
         @ini_set('memory_limit', '512M');
 
         $people = Personnel::active()->orderBy('name')->get();
-        $path = storage_path('app/exports/DTR_ALL_'.Carbon::parse($month.'-01')->format('Y-m').'.pdf');
 
-        return $this->writeForm48Pdf($people, $month, $path);
+        return $this->writeForm48Pdf($people, $month, $this->bulkPdfPath($month));
+    }
+
+    public function bulkPdfPath(string $month): string
+    {
+        return storage_path('app/exports/DTR_ALL_'.Carbon::parse($month.'-01')->format('Y-m').'.pdf');
+    }
+
+    public function officialPdfPath(Personnel $personnel, string $month): string
+    {
+        return storage_path('app/exports').DIRECTORY_SEPARATOR.sprintf(
+            'DTR_%s_%s.pdf',
+            preg_replace('/[^A-Za-z0-9_\-]/', '_', $personnel->name),
+            Carbon::parse($month.'-01')->format('Y-m')
+        );
     }
 
     /**
@@ -514,19 +557,7 @@ class DtrExportService
      */
     public function generateOfficialPdf(Personnel $personnel, string $month): string
     {
-        $monthCarbon = Carbon::parse($month.'-01');
-        $outputDir = storage_path('app/exports');
-        if (! is_dir($outputDir)) {
-            mkdir($outputDir, 0755, true);
-        }
-
-        $pdfPath = $outputDir.DIRECTORY_SEPARATOR.sprintf(
-            'DTR_%s_%s.pdf',
-            preg_replace('/[^A-Za-z0-9_\-]/', '_', $personnel->name),
-            $monthCarbon->format('Y-m')
-        );
-
-        return $this->writeForm48Pdf(collect([$personnel]), $month, $pdfPath);
+        return $this->writeForm48Pdf(collect([$personnel]), $month, $this->officialPdfPath($personnel, $month));
     }
 
     /**
@@ -591,12 +622,7 @@ class DtrExportService
      */
     protected function stampForm48Page(Fpdi $pdf, array $employees, string $monthValue, string $verifier, int $daysInMonth): void
     {
-        $copies = [
-            ['nameCenter' => 140.5, 'monthX' => 90.0, 'timeX' => 55.6, 'sigX' => 40.8, 'verCenter' => 139.8],
-            ['nameCenter' => 354.0, 'monthX' => 308.0, 'timeX' => 267.9, 'sigX' => 256.9, 'verCenter' => 353.9],
-            ['nameCenter' => 568.7, 'monthX' => 523.0, 'timeX' => 483.9, 'sigX' => 469.1, 'verCenter' => 568.1],
-            ['nameCenter' => 782.3, 'monthX' => 742.0, 'timeX' => 696.1, 'sigX' => 685.1, 'verCenter' => 782.3],
-        ];
+        $copies = $this->form48Copies();
 
         if (count($employees) < 2) {
             $pdf->SetFillColor(255, 255, 255);
@@ -611,46 +637,48 @@ class DtrExportService
     }
 
     /**
-     * @param  array{nameCenter:float,monthX:float,timeX:float,sigX:float,verCenter:float}  $copy
+     * @param  array{nameCenter:float,nameWidth:float,monthX:float,monthWidth:float,timeX:float,timeWidth:float,sigCenter:float,sigWidth:float,verCenter:float,verWidth:float}  $copy
      * @param  array<int, array<string, mixed>>  $dayMap
      */
     protected function stampForm48Copy(Fpdi $pdf, array $copy, string $name, string $monthValue, string $verifier, array $dayMap, int $daysInMonth): void
     {
-        $timeWidth = 30.8;
-        $dayBaseline = 136.2;
-        $dayPitch = 11.8033;
+        $timeWidth = $copy['timeWidth'];
+        $dayBaseline = 135.3;
+        $dayPitch = 12.0;
 
         $pdf->SetTextColor(0, 0, 0);
-        $pdf->SetFont('Helvetica', 'B', 8);
-        $this->drawCenteredOnForm($pdf, $copy['nameCenter'], 59.3, $name);
-        $this->drawCenteredOnForm($pdf, $copy['verCenter'], 577.1, $verifier);
-
-        $pdf->SetFont('Helvetica', '', 7);
-        $pdf->Text($copy['monthX'], 72.6, $monthValue);
-        $pdf->Text($copy['sigX'], 551.9, $name);
+        $this->repaintForm48ColumnHeaders($pdf, $copy);
+        $this->drawFittedOnForm($pdf, $copy['nameCenter'], 55.8, $name, $copy['nameWidth'], 'B', 8, 5.5);
+        $this->drawFittedOnForm($pdf, $copy['verCenter'], 578.8, $verifier, $copy['verWidth'], 'B', 8, 5.5);
+        $this->drawFittedOnForm($pdf, $copy['monthX'] + ($copy['monthWidth'] / 2), 74.3, $monthValue, $copy['monthWidth'], '', 7, 5.5);
+        $this->drawFittedOnForm($pdf, $copy['sigCenter'], 551.8, $name, $copy['sigWidth'], '', 7, 5);
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $data = $dayMap[$day] ?? [];
             $baseline = $dayBaseline + (($day - 1) * $dayPitch);
             $slots = [
-                $data['am_arrival'] ?? '',
-                $data['am_departure'] ?? '',
-                $data['pm_arrival'] ?? '',
-                $data['pm_departure'] ?? '',
-                $data['ot_arrival'] ?? '',
-                $data['ot_departure'] ?? '',
+                $this->form48CellLabel($data['am_arrival'] ?? ''),
+                $this->form48CellLabel($data['am_departure'] ?? ''),
+                $this->form48CellLabel($data['pm_arrival'] ?? ''),
+                $this->form48CellLabel($data['pm_departure'] ?? ''),
+                $this->form48CellLabel($data['ot_arrival'] ?? ''),
+                $this->form48CellLabel($data['ot_departure'] ?? ''),
             ];
             $hasPunches = implode('', $slots) !== '';
             if ($hasPunches) {
                 foreach ($slots as $slot => $value) {
-                    if ($value === '' || $value === null) {
+                    if ($value === '') {
                         continue;
                     }
-                    $this->drawCenteredOnForm(
+                    $this->drawFittedOnForm(
                         $pdf,
                         $copy['timeX'] + ($timeWidth / 2) + ($slot * $timeWidth),
                         $baseline,
-                        (string) $value
+                        $value,
+                        $timeWidth - 2,
+                        '',
+                        6.5,
+                        4.5
                     );
                 }
 
@@ -659,18 +687,65 @@ class DtrExportService
 
             $label = (string) ($data['label'] ?? '');
             if ($label !== '' && ! in_array($label, ['Saturday', 'Sunday'], true)) {
-                $pdf->SetFont('Helvetica', '', 6);
-                $pdf->Text($copy['timeX'], $baseline, $label);
-                $pdf->SetFont('Helvetica', '', 7);
+                $this->drawFittedOnForm(
+                    $pdf,
+                    $copy['timeX'] + (($timeWidth * 6) / 2),
+                    $baseline,
+                    $label,
+                    ($timeWidth * 6) - 4,
+                    '',
+                    6,
+                    4.5
+                );
             }
         }
     }
 
-    protected function drawCenteredOnForm(Fpdi $pdf, float $centerX, float $baseline, string $text): void
+    /**
+     * The printed "Arrival" / "Departure" words cross the column rules. Cover that
+     * band and write a size that stays inside each 31pt column.
+     *
+     * @param  array{timeX:float,timeWidth:float}  $copy
+     */
+    protected function repaintForm48ColumnHeaders(Fpdi $pdf, array $copy): void
     {
+        $labels = ['Arrival', 'Departure', 'Arrival', 'Departure', 'Arrival', 'Departure'];
+        $pdf->SetFillColor(255, 255, 255);
+        foreach ($labels as $slot => $label) {
+            $left = $copy['timeX'] + ($slot * $copy['timeWidth']);
+            $pdf->Rect($left + 0.7, 110.2, $copy['timeWidth'] - 1.4, 8.2, 'F');
+            $this->drawFittedOnForm(
+                $pdf,
+                $left + ($copy['timeWidth'] / 2),
+                117.6,
+                $label,
+                $copy['timeWidth'] - 2,
+                '',
+                5.5,
+                4
+            );
+        }
+    }
+
+    protected function drawFittedOnForm(
+        Fpdi $pdf,
+        float $centerX,
+        float $baseline,
+        string $text,
+        float $maxWidth,
+        string $style,
+        float $size,
+        float $minSize
+    ): void {
         $text = trim($text);
         if ($text === '') {
             return;
+        }
+
+        $pdf->SetFont('Helvetica', $style, $size);
+        while ($size > $minSize && $pdf->GetStringWidth($text) > $maxWidth) {
+            $size -= 0.4;
+            $pdf->SetFont('Helvetica', $style, $size);
         }
 
         $pdf->Text($centerX - ($pdf->GetStringWidth($text) / 2), $baseline, $text);

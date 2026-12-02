@@ -324,6 +324,91 @@ class DashboardController extends Controller
         return [$from, $to];
     }
 
+    public function viewDtrPdf(Request $request): View|RedirectResponse
+    {
+        $validated = $request->validate([
+            'personnel_id' => 'required|exists:personnel,id',
+            'month' => 'required|date_format:Y-m',
+        ]);
+        $personnel = Personnel::findOrFail($validated['personnel_id']);
+
+        try {
+            $this->dtrService->generateOfficialPdf($personnel, $validated['month']);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('admin.dtr')
+                ->with('error', 'DTR preview failed: '.$e->getMessage());
+        }
+
+        return view('admin.dtr-preview', [
+            'title' => $personnel->name,
+            'fileUrl' => route('admin.dtr.file', [
+                'personnel_id' => $personnel->id,
+                'month' => $validated['month'],
+            ]),
+        ]);
+    }
+
+    public function viewBulkDtr(Request $request): View|RedirectResponse
+    {
+        @set_time_limit(600);
+        @ini_set('max_execution_time', '600');
+        @ini_set('memory_limit', '512M');
+
+        $validated = $request->validate([
+            'month' => 'required|date_format:Y-m',
+        ]);
+
+        try {
+            $this->dtrService->generateBulkPdf($validated['month']);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('admin.dtr')
+                ->with('error', 'DTR preview failed: '.$e->getMessage());
+        }
+
+        return view('admin.dtr-preview', [
+            'title' => 'All employees',
+            'fileUrl' => route('admin.dtr.file-all', ['month' => $validated['month']]),
+        ]);
+    }
+
+    public function streamDtrPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'personnel_id' => 'required|exists:personnel,id',
+            'month' => 'required|date_format:Y-m',
+        ]);
+        $personnel = Personnel::findOrFail($validated['personnel_id']);
+        $path = $this->dtrService->officialPdfPath($personnel, $validated['month']);
+        if (! is_file($path)) {
+            $path = $this->dtrService->generateOfficialPdf($personnel, $validated['month']);
+        }
+
+        $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $personnel->name);
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'DTR_'.$safeName.'_'.$validated['month'].'.pdf');
+    }
+
+    public function streamBulkDtr(Request $request)
+    {
+        $validated = $request->validate([
+            'month' => 'required|date_format:Y-m',
+        ]);
+        $path = $this->dtrService->bulkPdfPath($validated['month']);
+        if (! is_file($path)) {
+            $path = $this->dtrService->generateBulkPdf($validated['month']);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'DTR_ALL_'.$validated['month'].'.pdf');
+    }
+
     public function downloadDtrPdf(Request $request)
     {
         $validated = $request->validate([

@@ -12,14 +12,14 @@
         </div>
         <div class="app-card-body">
             <p class="text-sm text-slate-500 mb-4">
-                Download every employee as a PDF. Each page has two employees, two copies each, on the blank Form 48 sheet.
+                Open every employee on the blank Form 48 sheet. Each page has two employees, two copies each. You can view it and print it from the next page.
             </p>
-            <form method="GET" action="{{ route('admin.dtr.bulk') }}" class="grid sm:grid-cols-[1fr_1fr] gap-4 items-end">
+            <form method="GET" action="{{ route('admin.dtr.view-all') }}" target="_blank" class="grid sm:grid-cols-[1fr_1fr] gap-4 items-end">
                 <div class="form-group mb-0">
                     <label class="form-label">Month</label>
                     <input type="month" name="month" value="{{ now()->format('Y-m') }}" required class="form-input">
                 </div>
-                <button type="submit" class="btn-primary w-full">Download All</button>
+                <button type="submit" class="btn-primary w-full">View &amp; Print All</button>
             </form>
         </div>
     </div>
@@ -30,9 +30,9 @@
         </div>
         <div class="app-card-body">
             <p class="text-sm text-slate-500 mb-4">
-                One employee as a PDF with two copies on the left. The right side of the page is left blank.
+                One employee with two copies on the left. The right side of the page is left blank. You can view it and print it from the next page.
             </p>
-            <form method="GET" action="{{ route('admin.dtr.pdf') }}" class="space-y-4">
+            <form method="GET" action="{{ route('admin.dtr.view') }}" target="_blank" class="space-y-4">
                 <div class="form-group">
                     <label class="form-label">Employee</label>
                     <select name="personnel_id" required class="form-select">
@@ -45,7 +45,7 @@
                     <label class="form-label">Month</label>
                     <input type="month" name="month" value="{{ now()->format('Y-m') }}" required class="form-input">
                 </div>
-                <button type="submit" class="btn-primary w-full">Download</button>
+                <button type="submit" class="btn-primary w-full">View &amp; Print</button>
             </form>
         </div>
     </div>

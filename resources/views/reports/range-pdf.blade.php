@@ -30,7 +30,7 @@
         table.matrix th.name-head { width: 22%; }
         table.matrix td.name { text-align: left; font-size: 8.5px; font-weight: bold; }
         table.matrix td.role { font-size: 7px; color: #444; font-weight: normal; }
-        table.matrix td.time { text-align: center; font-size: 8px; white-space: nowrap; }
+        table.matrix td.time { text-align: center; font-size: 7px; line-height: 1.15; word-wrap: break-word; }
         table.summary { width: 70%; margin: 12px auto; border-collapse: collapse; }
         table.summary th, table.summary td {
             border: 0.6px solid #222;

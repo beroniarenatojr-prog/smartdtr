@@ -162,6 +162,13 @@ class DtrBlankPdfLayoutTest extends TestCase
         $size = $pdf->getTemplateSize($pdf->importPage(1));
         $last = $pdf->getTemplateSize($pdf->importPage($pages));
 
+        $copy = app(DtrExportService::class)->form48Copies()[0];
+        $firstTimeCenter = $copy['timeX'] + ($copy['timeWidth'] / 2);
+        $this->assertGreaterThan(48.8, $firstTimeCenter);
+        $this->assertLessThan(80.0, $firstTimeCenter);
+        $this->assertSame('7:30', app(DtrExportService::class)->form48CellLabel('7:30 AM'));
+        $this->assertSame('10:00', app(DtrExportService::class)->form48CellLabel('10:00 AM'));
+
         $this->assertSame(3, $pages);
         foreach ([$size, $last] as $pageSize) {
             $this->assertGreaterThan($pageSize['height'], $pageSize['width']);
