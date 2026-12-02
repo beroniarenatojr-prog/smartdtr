@@ -46,7 +46,7 @@ class DashboardController extends Controller
             'records' => $report['records'],
             'device' => $device,
             'trend' => $this->analyticsService->monthlyTrend(),
-            'monthSummary' => $this->analyticsService->monthSummary(),
+            'summary' => $report['counts'],
         ]);
     }
 

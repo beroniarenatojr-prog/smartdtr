@@ -51,7 +51,7 @@
         <div class="app-card-body"><canvas id="trendChart" height="200"></canvas></div>
     </div>
     <div class="app-card">
-        <div class="app-card-header"><h2 class="app-card-title">This Month Summary</h2></div>
+        <div class="app-card-header"><h2 class="app-card-title">Summary for {{ \Carbon\Carbon::parse($date)->format('F j, Y') }}</h2></div>
         <div class="app-card-body"><canvas id="monthChart" height="200"></canvas></div>
     </div>
 </div>
@@ -85,13 +85,13 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script type="application/json" id="dashboard-chart-data">{!! json_encode([
     'trend' => $trend,
-    'monthSummary' => $monthSummary,
+    'summary' => $summary,
 ]) !!}</script>
 <script>
 (function () {
     const payload = JSON.parse(document.getElementById('dashboard-chart-data').textContent);
     const trend = payload.trend ?? [];
-    const monthSummary = payload.monthSummary ?? {};
+    const summary = payload.summary ?? {};
 
     new Chart(document.getElementById('trendChart'), {
         type: 'line',
@@ -109,15 +109,18 @@
     new Chart(document.getElementById('monthChart'), {
         type: 'doughnut',
         data: {
-            labels: ['Present', 'Late', 'Absent', 'On Leave'],
+            labels: ['Present', 'Late', 'Absent', 'On Leave', 'Official Travel', 'Official Business', 'Off-duty'],
             datasets: [{
                 data: [
-                    monthSummary.Present ?? 0,
-                    monthSummary.Late ?? 0,
-                    monthSummary.Absent ?? 0,
-                    monthSummary['On Leave'] ?? 0,
+                    summary.Present ?? 0,
+                    summary.Late ?? 0,
+                    summary.Absent ?? 0,
+                    summary['On Leave'] ?? 0,
+                    summary['Official Travel'] ?? 0,
+                    summary['Official Business'] ?? 0,
+                    summary['Off-duty'] ?? 0,
                 ],
-                backgroundColor: ['#2E7D32', '#FBC02D', '#c62828', '#0D47A1'],
+                backgroundColor: ['#2E7D32', '#FBC02D', '#c62828', '#0D47A1', '#6A1B9A', '#0277BD', '#546E7A'],
             }]
         },
         options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
