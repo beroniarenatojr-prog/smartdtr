@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\MedicalCertificate;
+use App\Models\PersonalDataSheet;
 use App\Models\Personnel;
 use App\Models\StaffUser;
+use App\Support\EmployeePortrait;
 use Carbon\Carbon;
 use Illuminate\View\View;
 
@@ -16,13 +19,22 @@ class AttendanceBoardController extends Controller
         $people = Personnel::query()->active()->orderBy('name')->get();
         $ids = $people->pluck('id');
 
-        $photos = StaffUser::query()
+        $accounts = StaffUser::query()
             ->whereIn('personnel_id', $ids)
-            ->whereNotNull('avatar_path')
             ->orderByDesc('id')
             ->get()
             ->unique('personnel_id')
             ->keyBy('personnel_id');
+
+        $recordedSex = [];
+        foreach (PersonalDataSheet::query()->whereIn('personnel_id', $ids)->get(['personnel_id', 'details']) as $sheet) {
+            $recordedSex[$sheet->personnel_id] = $sheet->details['sex'] ?? null;
+        }
+        foreach (MedicalCertificate::query()->whereIn('personnel_id', $ids)->get(['personnel_id', 'details']) as $certificate) {
+            if (! filled($recordedSex[$certificate->personnel_id] ?? null)) {
+                $recordedSex[$certificate->personnel_id] = $certificate->details['sex'] ?? null;
+            }
+        }
 
         $attendance = Attendance::query()
             ->whereIn('personnel_id', $ids)
@@ -30,14 +42,15 @@ class AttendanceBoardController extends Controller
             ->get()
             ->keyBy('personnel_id');
 
-        $cards = $people->map(function (Personnel $person) use ($photos, $attendance) {
-            $staff = $photos->get($person->id);
+        $cards = $people->map(function (Personnel $person) use ($accounts, $recordedSex, $attendance) {
+            $staff = $accounts->get($person->id);
+            $given = trim((string) ($staff->first_name ?? ''));
             $timeIn = $attendance->get($person->id)?->time_in;
 
             return [
                 'name' => $person->name,
                 'photo' => $staff && $staff->hasAvatar() ? $staff->avatarUrl() : null,
-                'initials' => $this->initials($person->name),
+                'sex' => EmployeePortrait::sex($recordedSex[$person->id] ?? null, $given !== '' ? $given : $person->name),
                 'timed_in' => filled($timeIn),
                 'time_in' => filled($timeIn) ? Carbon::parse($timeIn)->format('g:i A') : null,
             ];
@@ -48,17 +61,5 @@ class AttendanceBoardController extends Controller
             'today' => now()->format('F j, Y'),
             'timedInCount' => $cards->where('timed_in', true)->count(),
         ]);
-    }
-
-    private function initials(string $name): string
-    {
-        $parts = preg_split('/\s+/', trim($name)) ?: [];
-        $initials = '';
-
-        foreach (array_slice($parts, 0, 2) as $part) {
-            $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-        }
-
-        return $initials !== '' ? $initials : '?';
     }
 }

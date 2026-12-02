@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Male">
+  <rect width="160" height="160" rx="28" fill="#F4F7FB"/>
+  <path d="M36 162c2-36 16-50 44-50s42 14 44 50" fill="#2C3B4E"/>
+  <path d="M70 108c2 12 18 12 20 0v10h-20z" fill="#F6D3BC"/>
+  <circle cx="80" cy="76" r="30" fill="#F7D6C0"/>
+  <path d="M51 74c2-22 13-34 29-34s27 12 29 34c-6-11-15-16-29-16s-23 5-29 16z" fill="#2C3138"/>
+</svg>
