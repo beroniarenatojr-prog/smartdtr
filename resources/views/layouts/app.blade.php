@@ -19,7 +19,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: #F5F7FA;
+            background: rgba(245, 247, 250, 0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
         }
         .page-loader.is-done {
             opacity: 0;
@@ -28,9 +30,12 @@
             transition: opacity .2s ease, visibility .2s ease;
         }
         .page-loader-logo {
-            width: 96px;
-            height: 96px;
-            object-fit: contain;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #fff;
+            box-shadow: 0 10px 28px rgba(13, 71, 161, 0.2);
             animation: page-loader-spin .9s linear infinite;
         }
         @keyframes page-loader-spin {

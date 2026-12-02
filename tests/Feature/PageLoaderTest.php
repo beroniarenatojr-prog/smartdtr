@@ -12,6 +12,8 @@ class PageLoaderTest extends TestCase
             ->assertOk()
             ->assertSee('id="page-loader"', false)
             ->assertSee('page-loader-spin', false)
+            ->assertSee('border-radius: 50%', false)
+            ->assertSee('backdrop-filter: blur(6px)', false)
             ->assertSee('images/inhs-logo.png', false);
     }
 }
