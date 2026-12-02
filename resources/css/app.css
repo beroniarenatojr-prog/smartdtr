@@ -898,8 +898,26 @@ body {
 }
 
 .landing-circuit {
-    @apply absolute top-0 bottom-0 w-[48%] max-w-[600px];
+    @apply absolute top-0 bottom-0 w-[58%] max-w-[760px];
     color: rgba(132, 118, 86, 0.34);
+}
+
+.landing-circuit-back {
+    width: 46%;
+    max-width: 560px;
+    color: rgba(132, 118, 86, 0.28);
+}
+
+.landing-circuit-back.landing-circuit-left {
+    left: 6%;
+    animation-name: landing-drift-right;
+    animation-duration: 16s;
+}
+
+.landing-circuit-back.landing-circuit-right {
+    right: 6%;
+    animation-name: landing-drift-left;
+    animation-duration: 18s;
 }
 
 .landing-circuit-traces {
@@ -917,6 +935,11 @@ body {
 .landing-circuit-signal path {
     stroke-dasharray: 42 78;
     animation: landing-signal-flow 5.5s linear infinite;
+}
+
+.landing-circuit-signal-fast path {
+    stroke-dasharray: 22 58;
+    animation-duration: 3.4s;
 }
 
 .landing-circuit-signal circle:not(.landing-circuit-pulse) {
@@ -945,19 +968,23 @@ body {
 
 .landing-circuit-left {
     left: 0;
-    mask-image: linear-gradient(to right, black 0%, black 48%, transparent 88%);
+    mask-image: linear-gradient(to right, black 0%, black 58%, transparent 96%);
     animation: landing-drift-left 20s ease-in-out infinite alternate;
 }
 
 .landing-circuit-right {
     right: 0;
-    mask-image: linear-gradient(to left, black 0%, black 48%, transparent 88%);
+    mask-image: linear-gradient(to left, black 0%, black 58%, transparent 96%);
     animation: landing-drift-right 24s ease-in-out infinite alternate;
 }
 
 .landing-circuit-right .landing-circuit-signal path {
     animation-duration: 6.4s;
     animation-direction: reverse;
+}
+
+.landing-circuit-right .landing-circuit-signal-fast path {
+    animation-duration: 3.8s;
 }
 
 @keyframes landing-trace-breathe {
@@ -1009,6 +1036,7 @@ body {
     .landing-circuit-right,
     .landing-circuit-traces,
     .landing-circuit-signal path,
+    .landing-circuit-signal-fast path,
     .landing-circuit-signal circle,
     .landing-circuit-pulse,
     .landing-bg-gold-left,
@@ -1018,7 +1046,8 @@ body {
         animation: none;
     }
 
-    .landing-circuit-signal path {
+    .landing-circuit-signal path,
+    .landing-circuit-signal-fast path {
         stroke-dasharray: none;
     }
 
@@ -1178,8 +1207,21 @@ body {
 
 @media (max-width: 768px) {
     .landing-circuit {
-        width: 62%;
+        width: 70%;
         color: rgba(150, 128, 72, 0.34);
+    }
+
+    .landing-circuit-back {
+        width: 54%;
+        opacity: 0.8;
+    }
+
+    .landing-circuit-back.landing-circuit-left {
+        left: 0;
+    }
+
+    .landing-circuit-back.landing-circuit-right {
+        right: 0;
     }
 
     .landing-circuit-gold {
