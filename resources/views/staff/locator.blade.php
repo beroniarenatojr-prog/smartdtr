@@ -97,7 +97,7 @@
                         </td>
                         <td>
                             @if($req->status === 'approved')
-                            <a href="{{ route('staff.locator.print', $req) }}" class="btn-secondary btn-sm">Open in Word & Print</a>
+                            <a href="{{ route('staff.locator.view', $req) }}" target="_blank" class="btn-primary btn-sm">View &amp; Print</a>
                             @endif
                         </td>
                     </tr>

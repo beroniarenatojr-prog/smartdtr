@@ -5,7 +5,7 @@
 @section('content')
 <div class="mb-6">
     <h1 class="text-2xl font-bold text-primary-900">Locator Slip Queue</h1>
-    <p class="text-slate-500 text-sm">Review Locator Slip (SHS) requests — opens official Word form for printing</p>
+    <p class="text-slate-500 text-sm">Review Locator Slip (SHS) requests, then view and print the official form</p>
 </div>
 
 <div class="app-card">
@@ -66,7 +66,7 @@
                         <div class="text-xs text-slate-400 space-y-1">
                             <div>{{ $req->reviewer?->username ?? '—' }}<br>{{ $req->reviewed_at?->format('M d, Y g:i A') }}</div>
                             @if($req->status === 'approved')
-                            <a href="{{ route('admin.hr.locator.print', $req) }}" class="btn-secondary btn-sm inline-block">Open in Word & Print</a>
+                            <a href="{{ route('admin.hr.locator.view', $req) }}" target="_blank" class="btn-primary btn-sm inline-block">View &amp; Print</a>
                             @endif
                         </div>
                         @endif
@@ -80,7 +80,4 @@
     </div>
 </div>
 
-@if(session('auto_download_word'))
-<iframe src="{{ session('auto_download_word') }}" class="hidden" title="Download Travel Authority Word"></iframe>
-@endif
 @endsection

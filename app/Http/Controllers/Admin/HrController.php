@@ -248,19 +248,47 @@ class HrController extends Controller
         return view('admin.hr.locator-requests', compact('requests'));
     }
 
-    public function printLocator(LocatorRequest $locatorRequest): BinaryFileResponse|\Illuminate\Http\RedirectResponse
+    public function printLocator(LocatorRequest $locatorRequest): RedirectResponse
+    {
+        abort_unless($locatorRequest->status === 'approved', 403);
+
+        return redirect()->route('admin.hr.locator.view', $locatorRequest);
+    }
+
+    public function viewLocator(LocatorRequest $locatorRequest): View|RedirectResponse
     {
         abort_unless($locatorRequest->status === 'approved', 403);
 
         try {
-            return $this->travelAuthorityWord->download($locatorRequest);
+            $this->travelAuthorityWord->generatePdf($locatorRequest);
         } catch (\Throwable $e) {
             report($e);
 
             return redirect()
                 ->route('admin.hr.locator-requests')
-                ->with('error', 'Could not print Locator Slip: '.$e->getMessage());
+                ->with('error', 'Locator preview failed: '.$e->getMessage());
         }
+
+        $locatorRequest->loadMissing('staffUser');
+
+        return view('admin.dtr-preview', [
+            'title' => $locatorRequest->staffUser?->name ?? 'Locator Slip',
+            'heading' => 'Locator Slip',
+            'fileUrl' => route('admin.hr.locator.file', $locatorRequest),
+        ]);
+    }
+
+    public function streamLocator(LocatorRequest $locatorRequest)
+    {
+        abort_unless($locatorRequest->status === 'approved', 403);
+
+        $path = $this->travelAuthorityWord->pdfPath($locatorRequest);
+        if (! is_file($path)) {
+            $path = $this->travelAuthorityWord->generatePdf($locatorRequest);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'Locator_Slip_'.$locatorRequest->slipNumber().'.pdf');
     }
 
     public function approveLocator(Request $request, LocatorRequest $locatorRequest): RedirectResponse
@@ -283,10 +311,7 @@ class HrController extends Controller
             $validated['admin_notes'] ?? null
         );
 
-        return $this->backWithEmailStatus(
-            'Locator slip approved. Opening MS Word for printing…',
-            ['auto_download_word' => route('admin.hr.locator.print', $locatorRequest)]
-        );
+        return $this->backWithEmailStatus('Locator slip approved. Use View & Print to open the locator slip.');
     }
 
     public function rejectLocator(Request $request, LocatorRequest $locatorRequest): RedirectResponse

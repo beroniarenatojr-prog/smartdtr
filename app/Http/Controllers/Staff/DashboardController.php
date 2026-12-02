@@ -215,22 +215,55 @@ class DashboardController extends Controller
         return view('staff.locator', compact('staff', 'requests'));
     }
 
-    public function printLocator(LocatorRequest $locatorRequest): BinaryFileResponse|RedirectResponse
+    public function printLocator(LocatorRequest $locatorRequest): RedirectResponse
     {
-        $staff = $this->staffUser();
+        $this->authorizeOwnApprovedLocator($locatorRequest);
 
-        abort_unless($locatorRequest->staff_user_id === $staff->id, 403);
-        abort_unless($locatorRequest->status === 'approved', 403);
+        return redirect()->route('staff.locator.view', $locatorRequest);
+    }
+
+    public function viewLocator(LocatorRequest $locatorRequest): View|RedirectResponse
+    {
+        $this->authorizeOwnApprovedLocator($locatorRequest);
 
         try {
-            return $this->travelAuthorityWord->download($locatorRequest);
+            $this->travelAuthorityWord->generatePdf($locatorRequest);
         } catch (\Throwable $e) {
             report($e);
 
             return redirect()
                 ->route('staff.locator')
-                ->with('error', 'Could not print Locator Slip: '.$e->getMessage());
+                ->with('error', 'Locator preview failed: '.$e->getMessage());
         }
+
+        $locatorRequest->loadMissing('staffUser');
+
+        return view('admin.dtr-preview', [
+            'title' => $locatorRequest->staffUser?->name ?? 'Locator Slip',
+            'heading' => 'Locator Slip',
+            'fileUrl' => route('staff.locator.file', $locatorRequest),
+        ]);
+    }
+
+    public function streamLocator(LocatorRequest $locatorRequest)
+    {
+        $this->authorizeOwnApprovedLocator($locatorRequest);
+
+        $path = $this->travelAuthorityWord->pdfPath($locatorRequest);
+        if (! is_file($path)) {
+            $path = $this->travelAuthorityWord->generatePdf($locatorRequest);
+        }
+
+        return response()->file($path, ['Content-Type' => 'application/pdf'])
+            ->setContentDisposition('inline', 'Locator_Slip_'.$locatorRequest->slipNumber().'.pdf');
+    }
+
+    protected function authorizeOwnApprovedLocator(LocatorRequest $locatorRequest): void
+    {
+        $staff = $this->staffUser();
+
+        abort_unless($locatorRequest->staff_user_id === $staff->id, 403);
+        abort_unless($locatorRequest->status === 'approved', 403);
     }
 
     public function storeLocator(Request $request): RedirectResponse

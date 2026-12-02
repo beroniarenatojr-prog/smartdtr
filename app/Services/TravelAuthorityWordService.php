@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DocumentSignatory;
 use App\Models\LocatorRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
@@ -91,6 +92,69 @@ class TravelAuthorityWordService
         $zip->close();
 
         return $tempPath;
+    }
+
+    public function pdfPath(LocatorRequest $request): string
+    {
+        return storage_path('app/exports/locator-slip-'.$request->id.'.pdf');
+    }
+
+    public function generatePdf(LocatorRequest $request): string
+    {
+        $pdf = Pdf::loadView('reports.locator-slip-pdf', $this->presentation($request))
+            ->setPaper('a4', 'portrait');
+
+        $path = $this->pdfPath($request);
+        $dir = dirname($path);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $pdf->save($path);
+
+        return $path;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function presentation(LocatorRequest $request): array
+    {
+        $request->loadMissing(['staffUser', 'personnel', 'reviewer']);
+        $staff = $request->staffUser;
+
+        $position = $request->position_designation
+            ?: ($staff->department ?: ($staff->personnel?->role ?? $staff->roleLabel()));
+
+        $nature = (string) ($request->nature ?: 'Official Business');
+        if (! in_array($nature, ['Official Business', 'Official Time'], true)) {
+            $nature = 'Official Business';
+        }
+
+        $schoolHead = DocumentSignatory::resolve('school_head')
+            ?? config('smartdtr.locator_school_head', 'PRISCA ROMELA C. BUENAVENTURA');
+        $schoolHeadTitle = DocumentSignatory::resolve('school_head', 'title') ?? 'School Head';
+
+        return [
+            'name' => $staff->officialLetterName() ?: (string) $staff->name,
+            'position' => (string) $position,
+            'station' => 'Isabela National High School',
+            'purpose' => (string) $request->purpose,
+            'officialBusiness' => $nature !== 'Official Time',
+            'dateTime' => $request->date->format('F d, Y')
+                .' / '.$request->formattedTimeOut()
+                .' – '.$request->formattedTimeInExpected(),
+            'destination' => (string) $request->destination,
+            'schoolHead' => (string) $schoolHead,
+            'schoolHeadTitle' => $schoolHeadTitle !== '' ? (string) $schoolHeadTitle : 'School Head',
+            'seal' => $this->templateImageDataUri('word/media/image1.png'),
+            'footerImages' => array_values(array_filter([
+                $this->templateImageDataUri('word/media/image2.png'),
+                $this->templateImageDataUri('word/media/image3.jpeg'),
+                $this->templateImageDataUri('word/media/image4.png'),
+                $this->templateImageDataUri('word/media/image5.png'),
+            ])),
+        ];
     }
 
     public function resolveTemplatePath(): string
@@ -272,5 +336,28 @@ class TravelAuthorityWordService
     protected function escapeXmlText(string $text): string
     {
         return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    protected function templateImageDataUri(string $entry): ?string
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($this->resolveTemplatePath()) !== true) {
+            return null;
+        }
+
+        $bytes = $zip->getFromName($entry);
+        $zip->close();
+        if (! is_string($bytes) || $bytes === '') {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($entry, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            default => 'image/png',
+        };
+
+        return 'data:'.$mime.';base64,'.base64_encode($bytes);
     }
 }

@@ -107,6 +107,8 @@ Route::middleware('auth.staff')->prefix('staff')->name('staff.')->group(function
         Route::get('/locator', [StaffDashboardController::class, 'locator'])->name('locator');
         Route::post('/locator', [StaffDashboardController::class, 'storeLocator'])->name('locator.store');
         Route::get('/locator/{locatorRequest}/print', [StaffDashboardController::class, 'printLocator'])->name('locator.print');
+        Route::get('/locator/{locatorRequest}/view', [StaffDashboardController::class, 'viewLocator'])->name('locator.view');
+        Route::get('/locator/{locatorRequest}/file', [StaffDashboardController::class, 'streamLocator'])->name('locator.file');
         Route::get('/travel-orders', [StaffDashboardController::class, 'travelOrders'])->name('travel-orders');
         Route::post('/travel-orders', [StaffDashboardController::class, 'storeTravelOrder'])->name('travel-orders.store');
         Route::get('/travel-orders/{travelOrder}/print', [StaffDashboardController::class, 'printTravelOrder'])->name('travel-orders.print');
@@ -185,6 +187,8 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::post('/hr/locator-requests/{locatorRequest}/approve', [HrController::class, 'approveLocator'])->middleware('admin.permission:hr')->name('hr.locator.approve');
     Route::post('/hr/locator-requests/{locatorRequest}/reject', [HrController::class, 'rejectLocator'])->middleware('admin.permission:hr')->name('hr.locator.reject');
     Route::get('/hr/locator-requests/{locatorRequest}/print', [HrController::class, 'printLocator'])->middleware('admin.permission:hr')->name('hr.locator.print');
+    Route::get('/hr/locator-requests/{locatorRequest}/view', [HrController::class, 'viewLocator'])->middleware('admin.permission:hr')->name('hr.locator.view');
+    Route::get('/hr/locator-requests/{locatorRequest}/file', [HrController::class, 'streamLocator'])->middleware('admin.permission:hr')->name('hr.locator.file');
     Route::get('/hr/travel-orders', [HrController::class, 'travelOrders'])->middleware('admin.permission:hr')->name('hr.travel-orders');
     Route::post('/hr/travel-orders/{travelOrder}/approve', [HrController::class, 'approveTravelOrder'])->middleware('admin.permission:hr')->name('hr.travel-orders.approve');
     Route::post('/hr/travel-orders/{travelOrder}/reject', [HrController::class, 'rejectTravelOrder'])->middleware('admin.permission:hr')->name('hr.travel-orders.reject');

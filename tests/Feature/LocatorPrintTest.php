@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\LocatorRequest;
 use App\Models\Personnel;
 use App\Models\StaffUser;
+use App\Services\TravelAuthorityWordService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,37 +14,68 @@ class LocatorPrintTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_employee_can_print_an_approved_locator_slip_as_docx(): void
+    public function test_employee_can_view_and_print_an_approved_locator_slip(): void
     {
         $staff = $this->employee('germilyn.locator@example.test', '00-301');
         $approved = $this->locator($staff, 'approved');
         $pending = $this->locator($staff, 'pending');
 
-        $download = $this->actingAs($staff, 'staff')
-            ->get(route('staff.locator.print', $approved));
-
-        $download->assertOk();
-        $this->assertStringContainsString(
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            (string) $download->headers->get('content-type')
-        );
-        $this->assertStringContainsString('.docx', (string) $download->headers->get('content-disposition'));
-
-        $file = $download->baseResponse->getFile()->getPathname();
-        $this->assertStringStartsWith('PK', (string) file_get_contents($file));
-
-        $zip = new \ZipArchive;
-        $this->assertTrue($zip->open($file) === true);
-        $xml = (string) $zip->getFromName('word/document.xml');
-        $this->assertStringContainsString('City of Ilagan', $xml);
-        $this->assertStringContainsString('ANGEL', $xml);
-        // Duplicate blank slip (second LOCATOR SLIP block) must be removed for print.
-        $this->assertSame(1, substr_count($xml, 'LOCATOR SLIP'));
-        $zip->close();
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.locator.print', $approved))
+            ->assertRedirect(route('staff.locator.view', $approved));
 
         $this->actingAs($staff, 'staff')
-            ->get(route('staff.locator.print', $pending))
+            ->get(route('staff.locator.view', $approved))
+            ->assertOk()
+            ->assertSee('Locator Slip')
+            ->assertSee(route('staff.locator.file', $approved), false);
+
+        $file = $this->actingAs($staff, 'staff')
+            ->get(route('staff.locator.file', $approved));
+
+        $file->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $file->headers->get('content-type'));
+        $this->assertStringContainsString('inline', (string) $file->headers->get('content-disposition'));
+        $pdf = (string) file_get_contents($file->baseResponse->getFile()->getPathname());
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertGreaterThan(10000, strlen($pdf));
+
+        $slip = app(TravelAuthorityWordService::class)->presentation($approved);
+        $this->assertSame('City of Ilagan', $slip['destination']);
+        $this->assertSame('Division training', $slip['purpose']);
+        $this->assertTrue($slip['officialBusiness']);
+        $this->assertStringContainsString('ANGEL', $slip['name']);
+        $this->assertNotNull($slip['seal']);
+
+        $this->actingAs($staff, 'staff')
+            ->get(route('staff.locator.view', $pending))
             ->assertForbidden();
+    }
+
+    public function test_admin_locator_queue_opens_the_same_preview(): void
+    {
+        $staff = $this->employee('admin.locator@example.test', '00-302');
+        $approved = $this->locator($staff, 'approved');
+        $admin = AdminUser::create([
+            'username' => 'locator-hr',
+            'email' => 'locator-hr@example.test',
+            'password' => 'Password123!',
+            'role' => 'super_admin',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.hr.locator-requests'))
+            ->assertOk()
+            ->assertSee('View & Print');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.hr.locator.print', $approved))
+            ->assertRedirect(route('admin.hr.locator.view', $approved));
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.hr.locator.view', $approved))
+            ->assertOk()
+            ->assertSee('Locator Slip');
     }
 
     protected function employee(string $email, string $employeeNumber): StaffUser
