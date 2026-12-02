@@ -3,6 +3,7 @@
 use App\Http\Middleware\CheckAdminPermission;
 use App\Http\Middleware\RestrictAttendanceOnlyStaff;
 use App\Http\Middleware\StaffAuthenticate;
+use App\Http\Middleware\VerifyDeviceToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.permission' => CheckAdminPermission::class,
             'auth.staff' => StaffAuthenticate::class,
             'staff.full' => RestrictAttendanceOnlyStaff::class,
+            'device.token' => VerifyDeviceToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
