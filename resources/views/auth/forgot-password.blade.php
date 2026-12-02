@@ -10,17 +10,20 @@
     <div class="auth-card">
         <div class="auth-logo-wrap">
             <div class="auth-logo-badge"><x-logo size="xl" class="auth-logo-img" /></div>
-            <div class="auth-logo">Reset Password</div>
-            <p class="auth-subtitle">{{ $guard === 'admin' ? 'Admin / HR account' : 'Staff account' }}</p>
+            <div class="auth-logo">SMART-DTR</div>
+            <p class="auth-subtitle">Enter the Gmail on your account. We will send a 6-digit code so you can choose a new password.</p>
         </div>
 
-        <form method="POST" action="{{ route('password.email', $guard) }}" class="space-y-4">
+        <form method="POST" action="{{ route('password.email.code') }}" class="space-y-4">
             @csrf
             <div class="form-group">
-                <label class="form-label">Email Address</label>
-                <input type="email" name="email" value="{{ old('email') }}" required class="form-input" placeholder="you@inhs.edu.ph">
+                <label class="form-label" for="email">Gmail</label>
+                <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                    autocomplete="email" class="form-input @error('email') form-input-error @enderror"
+                    placeholder="name@gmail.com">
+                @error('email')<p class="form-error">{{ $message }}</p>@enderror
             </div>
-            <button type="submit" class="btn-primary w-full py-3">Send Reset Link</button>
+            <button type="submit" class="btn-primary w-full py-3">Send code</button>
         </form>
 
         <p class="mt-5 text-center text-sm text-slate-500">

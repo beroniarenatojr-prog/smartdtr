@@ -30,6 +30,7 @@
             <div class="form-group">
                 <label class="form-label">Password</label>
                 <input type="password" name="password" required autocomplete="current-password" class="form-input" placeholder="Your password">
+                <p class="text-right text-sm mt-2"><a href="{{ route('password.request') }}" class="auth-link">Forgot password?</a></p>
             </div>
             <button type="submit" class="btn-primary w-full py-3">Sign In</button>
         </form>

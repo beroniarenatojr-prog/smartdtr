@@ -72,7 +72,11 @@ Route::get('/', function () {
 Route::redirect('/admin', '/admin/dashboard');
 
 // Password reset (guest)
-Route::get('/forgot-password', fn () => redirect()->route('password.forgot', 'admin'))->name('password.forgot.redirect');
+Route::get('/forgot-password', [PasswordController::class, 'showRequest'])->name('password.request');
+Route::post('/forgot-password', [PasswordController::class, 'sendCode'])->name('password.email.code');
+Route::get('/forgot-password/code', [PasswordController::class, 'showCode'])->name('password.code');
+Route::post('/forgot-password/code', [PasswordController::class, 'resetWithCode'])->name('password.code.update');
+Route::post('/forgot-password/resend', [PasswordController::class, 'resendCode'])->name('password.code.resend');
 Route::get('/password/forgot/{guard}', [PasswordController::class, 'showForgot'])->name('password.forgot');
 Route::post('/password/forgot/{guard}', [PasswordController::class, 'sendResetLink'])->name('password.email');
 Route::get('/password/reset/admin', [PasswordController::class, 'showReset'])->name('password.reset.admin');
