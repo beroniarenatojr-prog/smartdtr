@@ -446,19 +446,34 @@ class DashboardController extends Controller
             'start_time' => 'required',
             'end_time' => 'required|after:start_time',
             'subject' => 'required|string|max:255',
+            'keep_sessions' => 'nullable|boolean',
         ]);
 
-        $saved = $this->scheduleWeek->assignWeek(
-            [(int) $staff->personnel_id],
-            $validated['days'],
-            $validated['start_time'],
-            $validated['end_time'],
-            $validated['subject']
-        );
+        try {
+            $saved = $request->boolean('keep_sessions')
+                ? $this->scheduleWeek->addSession(
+                    [(int) $staff->personnel_id],
+                    $validated['days'],
+                    $validated['start_time'],
+                    $validated['end_time'],
+                    $validated['subject']
+                )
+                : $this->scheduleWeek->assignWeek(
+                    [(int) $staff->personnel_id],
+                    $validated['days'],
+                    $validated['start_time'],
+                    $validated['end_time'],
+                    $validated['subject']
+                );
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
 
-        return back()->with('success', $saved === 1
+        $kept = $request->boolean('keep_sessions') ? ' The other sessions on those days were kept.' : '';
+
+        return back()->with('success', ($saved === 1
             ? 'Weekly schedule saved.'
-            : "Saved {$saved} weekdays in one step.");
+            : "Saved {$saved} weekdays in one step.").$kept);
     }
 
     public function destroySchedule(Schedule $schedule): RedirectResponse

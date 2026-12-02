@@ -211,6 +211,7 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
 
     Route::get('/schedule', [DashboardController::class, 'schedule'])->middleware('admin.permission:schedule')->name('schedule');
     Route::post('/schedule', [DashboardController::class, 'storeSchedule'])->middleware('admin.permission:schedule')->name('schedule.store');
+    Route::delete('/schedule/{schedule}', [DashboardController::class, 'destroySchedule'])->middleware('admin.permission:schedule')->name('schedule.destroy');
     Route::post('/schedule/apply-default', [DashboardController::class, 'applyDefaultSchedule'])->middleware('admin.permission:schedule')->name('schedule.apply-default');
     Route::post('/schedule/copy', [DashboardController::class, 'copySchedule'])->middleware('admin.permission:schedule')->name('schedule.copy');
     Route::post('/schedule/override', [DashboardController::class, 'storeOverride'])->middleware('admin.permission:schedule')->name('schedule.override');

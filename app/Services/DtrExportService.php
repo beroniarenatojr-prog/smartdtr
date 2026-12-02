@@ -8,6 +8,8 @@ use App\Models\DocumentSignatory;
 use App\Models\Holiday;
 use App\Models\LocatorRequest;
 use App\Models\Personnel;
+use App\Models\Schedule;
+use App\Models\ScheduleOverride;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use setasign\Fpdi\Fpdi;
@@ -100,14 +102,60 @@ class DtrExportService
     protected int $dayRowOffset = 11;
 
     /**
-     * Map the day's scans in order onto Civil Service Form 48.
-     * 1 arrival AM, 2 departure AM, 3 arrival PM, 4 departure PM,
-     * 5 arrival overtime, and the last scan is departure overtime.
+     * Place the day's scans on Civil Service Form 48.
+     * With no sessions, scans fill the columns in order, which is the office day.
+     * With sessions, a morning class fills A.M., an afternoon class fills P.M.,
+     * and a third shift fills the overtime columns. The form itself does not change.
      *
      * @param  array<int, string>  $times  H:i:s format
+     * @param  list<array{start_time:string,end_time:string}>  $sessions
      * @return array{am_arrival:?string,am_departure:?string,pm_arrival:?string,pm_departure:?string,ot_arrival:?string,ot_departure:?string}
      */
-    public function mapScansToDtr(array $times): array
+    public function mapScansToDtr(array $times, array $sessions = []): array
+    {
+        $times = array_values(array_filter($times, fn ($time) => $time !== null && $time !== ''));
+        if ($sessions === []) {
+            return $this->mapScansInOrder($times);
+        }
+
+        $week = app(ScheduleWeekService::class);
+        $buckets = ['am' => [], 'pm' => [], 'ot' => [], 'day' => []];
+        foreach ($times as $time) {
+            $session = $week->matchSession($time, $sessions);
+            $column = $session
+                ? $this->sessionColumn((string) $session['start_time'], (string) $session['end_time'])
+                : 'day';
+            $buckets[$column][] = $time;
+        }
+
+        if ($buckets['am'] === [] && $buckets['pm'] === [] && $buckets['ot'] === []) {
+            return $this->mapScansInOrder($buckets['day']);
+        }
+
+        $result = array_fill_keys(
+            ['am_arrival', 'am_departure', 'pm_arrival', 'pm_departure', 'ot_arrival', 'ot_departure'],
+            null
+        );
+        $this->fillSessionPair($result, 'am', $buckets['am']);
+        $this->fillSessionPair($result, 'pm', $buckets['pm']);
+        $this->fillSessionPair($result, 'ot', $buckets['ot']);
+
+        if ($buckets['day'] !== []) {
+            foreach ($this->mapScansInOrder($buckets['day']) as $key => $value) {
+                if ($result[$key] === null) {
+                    $result[$key] = $value;
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, string>  $times
+     * @return array{am_arrival:?string,am_departure:?string,pm_arrival:?string,pm_departure:?string,ot_arrival:?string,ot_departure:?string}
+     */
+    public function mapScansInOrder(array $times): array
     {
         $slots = ['am_arrival', 'am_departure', 'pm_arrival', 'pm_departure', 'ot_arrival', 'ot_departure'];
         $result = array_fill_keys($slots, null);
@@ -128,6 +176,42 @@ class DtrExportService
         }
 
         return $result;
+    }
+
+    public function sessionColumn(string $start, string $end): string
+    {
+        $startMinutes = app(ScheduleWeekService::class)->clockMinutes($start);
+        $endMinutes = app(ScheduleWeekService::class)->clockMinutes($end);
+
+        if ($startMinutes >= 17 * 60) {
+            return 'ot';
+        }
+
+        if ($startMinutes >= 12 * 60) {
+            return 'pm';
+        }
+
+        if ($endMinutes <= (12 * 60) + 30) {
+            return 'am';
+        }
+
+        return 'day';
+    }
+
+    /**
+     * @param  array{am_arrival:?string,am_departure:?string,pm_arrival:?string,pm_departure:?string,ot_arrival:?string,ot_departure:?string}  $result
+     * @param  list<string>  $times
+     */
+    protected function fillSessionPair(array &$result, string $prefix, array $times): void
+    {
+        if ($times === []) {
+            return;
+        }
+
+        $result[$prefix.'_arrival'] = $times[0];
+        if (count($times) > 1) {
+            $result[$prefix.'_departure'] = $times[count($times) - 1];
+        }
     }
 
     public function formatDtrTime(?string $time): ?string
@@ -264,6 +348,18 @@ class DtrExportService
             ->get()
             ->groupBy(fn ($attendance) => $attendance->personnel_id.'|'.Carbon::parse($attendance->date)->toDateString());
 
+        $schedulesByPersonDay = Schedule::query()
+            ->whereIn('personnel_id', $ids)
+            ->orderBy('start_time')
+            ->get()
+            ->groupBy(fn ($row) => $row->personnel_id.'|'.$row->day_of_week);
+
+        $overridesByPersonDate = ScheduleOverride::query()
+            ->whereIn('personnel_id', $ids)
+            ->whereBetween('date', [$from, $to])
+            ->get()
+            ->keyBy(fn ($row) => $row->personnel_id.'|'.Carbon::parse($row->date)->toDateString());
+
         $locatorGroups = [];
         $locators = LocatorRequest::query()
             ->with('staffUser')
@@ -326,7 +422,24 @@ class DtrExportService
                     continue;
                 }
 
-                $mapped = $this->mapScansToDtr($times);
+                $dateCarbon = $start->copy()->day($day);
+                $override = $overridesByPersonDate->get($personnelId.'|'.$date);
+                $sessions = [];
+                if ($override && $override->override_type === 'Class' && $override->start_time && $override->end_time) {
+                    $sessions = [[
+                        'start_time' => (string) $override->start_time,
+                        'end_time' => (string) $override->end_time,
+                    ]];
+                } elseif (! $override || $override->override_type !== 'Off-duty') {
+                    $sessions = ($schedulesByPersonDay->get($personnelId.'|'.$dateCarbon->dayOfWeek) ?? collect())
+                        ->map(fn ($row) => [
+                            'start_time' => (string) $row->start_time,
+                            'end_time' => (string) $row->end_time,
+                        ])
+                        ->all();
+                }
+
+                $mapped = $this->mapScansToDtr($times, $sessions);
                 $dayMap[$day] = array_merge(
                     $dayMap[$day],
                     array_map(fn ($t) => $this->formatDtrTime($t), $mapped)

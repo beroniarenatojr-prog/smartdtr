@@ -3,7 +3,7 @@
 @section('title', 'Schedule - SMARTDTR')
 
 @section('content')
-<x-page-header title="Schedule Management" subtitle="Save a whole duty week in one step. Attendance uses these hours for Present, Late, Absent, and Off-duty." />
+<x-page-header title="Schedule Management" subtitle="Save a duty week, or add a second session on the same day for a morning and afternoon class. Attendance uses these hours for Present, Late, Absent, and Off-duty." />
 
 <div class="app-card mb-6" x-data="{ copyTo: 'unscheduled' }">
     <div class="app-card-header">
@@ -83,7 +83,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <p class="text-xs text-slate-400 mt-1">Check one or many. Saving replaces those weekdays for the selected people.</p>
+                    <p class="text-xs text-slate-400 mt-1">Check one or many. Saving replaces those weekdays unless you keep the other sessions.</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Days</label>
@@ -111,6 +111,10 @@
                     <label class="form-label">Subject / Duty</label>
                     <input type="text" name="subject" required class="form-input" value="Regular duty">
                 </div>
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="keep_sessions" value="1" class="mt-1 rounded border-slate-300">
+                    <span>Add this session and keep the other sessions on those days. Use this for a morning class and an afternoon class.</span>
+                </label>
                 <button type="submit" class="btn-primary w-full">Save week</button>
             </form>
         </div>
@@ -177,6 +181,7 @@
                         <th>Day</th>
                         <th>Time</th>
                         <th>Subject</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -186,9 +191,16 @@
                         <td>{{ ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][$s->day_of_week] }}</td>
                         <td>{{ date('g:i A', strtotime($s->start_time)) }} – {{ date('g:i A', strtotime($s->end_time)) }}</td>
                         <td>{{ $s->subject }}</td>
+                        <td>
+                            <form method="POST" action="{{ route('admin.schedule.destroy', $s) }}" data-confirm="Remove this session?" data-confirm-button="Remove">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="empty-state-text py-8 text-center">No schedules yet.</td></tr>
+                    <tr><td colspan="5" class="empty-state-text py-8 text-center">No schedules yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

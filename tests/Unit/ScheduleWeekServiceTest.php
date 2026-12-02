@@ -98,4 +98,42 @@ class ScheduleWeekServiceTest extends TestCase
         $this->assertSame(2, Schedule::where('personnel_id', $target->id)->count());
         $this->assertSame('SHS duty', Schedule::where('personnel_id', $target->id)->where('day_of_week', 5)->value('subject'));
     }
+
+    public function test_add_session_keeps_the_morning_and_afternoon_on_the_same_day(): void
+    {
+        $person = Personnel::create(['name' => 'Shift Teacher', 'role' => 'Teacher I']);
+
+        app(ScheduleWeekService::class)->assignWeek([$person->id], [1], '06:00', '12:00', 'Morning class');
+        app(ScheduleWeekService::class)->addSession([$person->id], [1], '13:00', '18:00', 'Afternoon class');
+
+        $monday = Schedule::where('personnel_id', $person->id)->where('day_of_week', 1)->orderBy('start_time')->get();
+        $this->assertCount(2, $monday);
+        $this->assertSame('Morning class', $monday[0]->subject);
+        $this->assertSame('Afternoon class', $monday[1]->subject);
+    }
+
+    public function test_add_session_rejects_an_overlapping_time(): void
+    {
+        $person = Personnel::create(['name' => 'Shift Teacher', 'role' => 'Teacher I']);
+        app(ScheduleWeekService::class)->assignWeek([$person->id], [1], '06:00', '12:00', 'Morning class');
+
+        $this->expectException(\InvalidArgumentException::class);
+        app(ScheduleWeekService::class)->addSession([$person->id], [1], '11:00', '15:00', 'Overlap');
+    }
+
+    public function test_copy_week_keeps_two_sessions_on_the_same_day(): void
+    {
+        $source = Personnel::create(['name' => 'Source', 'role' => 'Teacher I']);
+        $target = Personnel::create(['name' => 'Target', 'role' => 'Teacher I']);
+        app(ScheduleWeekService::class)->assignWeek([$source->id], [1], '06:00', '12:00', 'Morning class');
+        app(ScheduleWeekService::class)->addSession([$source->id], [1], '13:00', '18:00', 'Afternoon class');
+
+        app(ScheduleWeekService::class)->copyWeek($source->id, [$target->id]);
+
+        $this->assertSame(2, Schedule::where('personnel_id', $target->id)->count());
+        $this->assertSame(
+            ['06:00:00', '13:00:00'],
+            Schedule::where('personnel_id', $target->id)->orderBy('start_time')->pluck('start_time')->all()
+        );
+    }
 }

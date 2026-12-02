@@ -48,13 +48,18 @@ class DailyStatusService
             }
 
             $dayOfWeek = $dateCarbon->dayOfWeek;
-            $schedule = Schedule::where('personnel_id', $personnelId)
+            $schedules = Schedule::where('personnel_id', $personnelId)
                 ->where('day_of_week', $dayOfWeek)
                 ->orderBy('start_time')
-                ->first();
+                ->get();
 
-            if ($schedule) {
-                $status = $this->applyLateThreshold($timeIn, $schedule->start_time);
+            if ($schedules->isNotEmpty()) {
+                $sessions = $schedules->map(fn (Schedule $row) => [
+                    'start_time' => (string) $row->start_time,
+                    'end_time' => (string) $row->end_time,
+                ])->all();
+                $matched = app(ScheduleWeekService::class)->matchSession($timeIn, $sessions, true);
+                $status = $this->applyLateThreshold($timeIn, $matched['start_time'] ?? $schedules->first()->start_time);
 
                 return ['status' => $status, 'time_in' => $timeIn, 'time_out' => $timeOut];
             }

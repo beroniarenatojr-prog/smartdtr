@@ -3,7 +3,7 @@
 @section('title', 'My Schedule - SMART-DTR')
 
 @section('content')
-<x-page-header title="My Schedule" subtitle="Save your duty week in one step. Use an override only for a special class or an off-duty date." />
+<x-page-header title="My Schedule" subtitle="Save your duty week, or add a morning session and an afternoon session on the same day. Use an override only for a special class or an off-duty date." />
 
 @if(! $personnel)
 <div class="alert alert-error mb-6">
@@ -47,6 +47,10 @@
                     <label class="form-label">Subject / Duty</label>
                     <input type="text" name="subject" required class="form-input" value="Regular duty">
                 </div>
+                <label class="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="keep_sessions" value="1" class="mt-1 rounded border-slate-300">
+                    <span>Add this session and keep the other sessions on those days.</span>
+                </label>
                 <button type="submit" class="btn-primary w-full">Save week</button>
             </form>
         </div>

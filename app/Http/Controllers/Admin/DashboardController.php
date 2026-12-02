@@ -146,7 +146,7 @@ class DashboardController extends Controller
     public function schedule(): View
     {
         $personnel = Personnel::orderBy('name')->get();
-        $schedules = Schedule::with('personnel')->orderBy('personnel_id')->orderBy('day_of_week')->get();
+        $schedules = Schedule::with('personnel')->orderBy('personnel_id')->orderBy('day_of_week')->orderBy('start_time')->get();
         $overrides = ScheduleOverride::with('personnel')->latest()->limit(50)->get();
         $unscheduledCount = count($this->scheduleWeek->unscheduledPersonnelIds());
         $personnelWithSchedules = Personnel::query()
@@ -173,20 +173,41 @@ class DashboardController extends Controller
             'start_time' => 'required',
             'end_time' => 'required|after:start_time',
             'subject' => 'required|string|max:255',
+            'keep_sessions' => 'nullable|boolean',
         ]);
 
-        $saved = $this->scheduleWeek->assignWeek(
-            $validated['personnel_ids'],
-            $validated['days'],
-            $validated['start_time'],
-            $validated['end_time'],
-            $validated['subject']
-        );
+        try {
+            $saved = $request->boolean('keep_sessions')
+                ? $this->scheduleWeek->addSession(
+                    $validated['personnel_ids'],
+                    $validated['days'],
+                    $validated['start_time'],
+                    $validated['end_time'],
+                    $validated['subject']
+                )
+                : $this->scheduleWeek->assignWeek(
+                    $validated['personnel_ids'],
+                    $validated['days'],
+                    $validated['start_time'],
+                    $validated['end_time'],
+                    $validated['subject']
+                );
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
 
         $people = count($validated['personnel_ids']);
         $days = count($validated['days']);
+        $kept = $request->boolean('keep_sessions') ? ' The other sessions on those days were kept.' : '';
 
-        return back()->with('success', "Saved {$days} weekday".($days === 1 ? '' : 's')." for {$people} employee".($people === 1 ? '' : 's')." ({$saved} rows).");
+        return back()->with('success', "Saved {$days} weekday".($days === 1 ? '' : 's')." for {$people} employee".($people === 1 ? '' : 's')." ({$saved} rows).{$kept}");
+    }
+
+    public function destroySchedule(Schedule $schedule): RedirectResponse
+    {
+        $schedule->delete();
+
+        return back()->with('success', 'Session removed.');
     }
 
     public function applyDefaultSchedule(): RedirectResponse

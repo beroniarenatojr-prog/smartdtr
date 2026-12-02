@@ -166,6 +166,88 @@ class SmartDtrBusinessLogicTest extends TestCase
         $this->assertNull($five['ot_departure']);
     }
 
+    public function test_afternoon_session_is_not_late_against_the_morning_start(): void
+    {
+        Schedule::create([
+            'personnel_id' => $this->personnel->id,
+            'day_of_week' => now()->dayOfWeek,
+            'start_time' => '06:00:00',
+            'end_time' => '12:00:00',
+            'subject' => 'Morning class',
+        ]);
+        Schedule::create([
+            'personnel_id' => $this->personnel->id,
+            'day_of_week' => now()->dayOfWeek,
+            'start_time' => '13:00:00',
+            'end_time' => '18:00:00',
+            'subject' => 'Afternoon class',
+        ]);
+        Attendance::create([
+            'personnel_id' => $this->personnel->id,
+            'date' => now()->toDateString(),
+            'time_in' => '13:05:00',
+            'time_out' => '18:00:00',
+            'status' => 'Unknown',
+            'updated_at' => now(),
+        ]);
+
+        $result = $this->statusService->computeDailyStatus($this->personnel->id, now()->toDateString());
+        $this->assertEquals('Present', $result['status']);
+    }
+
+    public function test_afternoon_only_scans_fill_the_pm_columns(): void
+    {
+        $mapped = app(DtrExportService::class)->mapScansToDtr(['12:05:00', '18:00:00'], [
+            ['start_time' => '12:00:00', 'end_time' => '18:00:00'],
+        ]);
+
+        $this->assertNull($mapped['am_arrival']);
+        $this->assertNull($mapped['am_departure']);
+        $this->assertEquals('12:05:00', $mapped['pm_arrival']);
+        $this->assertEquals('18:00:00', $mapped['pm_departure']);
+    }
+
+    public function test_morning_and_afternoon_sessions_fill_their_own_columns(): void
+    {
+        $mapped = app(DtrExportService::class)->mapScansToDtr(
+            ['06:00:00', '12:00:00', '13:00:00', '17:30:00'],
+            [
+                ['start_time' => '06:00:00', 'end_time' => '12:00:00'],
+                ['start_time' => '13:00:00', 'end_time' => '18:00:00'],
+            ]
+        );
+
+        $this->assertEquals('06:00:00', $mapped['am_arrival']);
+        $this->assertEquals('12:00:00', $mapped['am_departure']);
+        $this->assertEquals('13:00:00', $mapped['pm_arrival']);
+        $this->assertEquals('17:30:00', $mapped['pm_departure']);
+    }
+
+    public function test_third_shift_fills_the_overtime_columns(): void
+    {
+        $mapped = app(DtrExportService::class)->mapScansToDtr(['18:05:00', '21:00:00'], [
+            ['start_time' => '18:00:00', 'end_time' => '21:00:00'],
+        ]);
+
+        $this->assertNull($mapped['am_arrival']);
+        $this->assertNull($mapped['pm_arrival']);
+        $this->assertEquals('18:05:00', $mapped['ot_arrival']);
+        $this->assertEquals('21:00:00', $mapped['ot_departure']);
+    }
+
+    public function test_one_full_day_session_keeps_the_office_column_order(): void
+    {
+        $mapped = app(DtrExportService::class)->mapScansToDtr(
+            ['07:30:00', '12:00:00', '13:00:00', '17:00:00'],
+            [['start_time' => '07:30:00', 'end_time' => '17:00:00']]
+        );
+
+        $this->assertEquals('07:30:00', $mapped['am_arrival']);
+        $this->assertEquals('12:00:00', $mapped['am_departure']);
+        $this->assertEquals('13:00:00', $mapped['pm_arrival']);
+        $this->assertEquals('17:00:00', $mapped['pm_departure']);
+    }
+
     public function test_dtr_three_scan_lunch_mapping(): void
     {
         $service = app(DtrExportService::class);
