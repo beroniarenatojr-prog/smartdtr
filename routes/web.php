@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\RsmiController;
 use App\Http\Controllers\Admin\RisController;
 use App\Http\Controllers\Admin\SignatorySettingsController;
+use App\Http\Controllers\AttendanceBoardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\NotificationController;
@@ -68,6 +69,8 @@ Route::get('/', function () {
 
     return view('home');
 })->name('home');
+
+Route::get('/who-timed-in', AttendanceBoardController::class)->name('attendance.board');
 
 Route::redirect('/admin', '/admin/dashboard');
 

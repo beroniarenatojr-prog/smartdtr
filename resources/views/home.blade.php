@@ -30,6 +30,7 @@
                 <span class="landing-brand-text">SMART-DTR</span>
             </a>
             <nav class="landing-nav-links">
+                <a href="{{ route('attendance.board') }}" class="landing-nav-btn landing-nav-btn-ghost">Who Timed In</a>
                 <a href="{{ route('login') }}" class="landing-nav-btn landing-nav-btn-ghost">Sign In</a>
                 <a href="{{ route('staff.register') }}" class="landing-nav-btn landing-nav-btn-solid">Sign Up</a>
             </nav>
@@ -50,6 +51,9 @@
             <p class="landing-hero-desc">
                 Face recognition attendance, automated DepEd CS Form No. 48 DTR generation,
                 leave management, and real-time HR monitoring — built for INHS personnel.
+            </p>
+            <p style="margin-top: 1.5rem;">
+                <a href="{{ route('attendance.board') }}" class="landing-nav-btn landing-nav-btn-solid">See who timed in</a>
             </p>
             <div class="landing-hero-stats">
                 <div class="landing-stat">
