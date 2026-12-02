@@ -33,33 +33,7 @@ Route::get('/manifest.webmanifest', [PwaController::class, 'manifest']);
 Route::get('/sw.js', [PwaController::class, 'serviceWorker']);
 Route::get('/offline.html', [PwaController::class, 'offline']);
 
-// One-shot: clear compiled routes/views after Hostinger deploy (self-deletes from route file? no — token gated).
-Route::get('/ops/clear-cache', function () {
-    if (! hash_equals('smdtr_pwa_20261123_clear', (string) request('token'))) {
-        abort(404);
-    }
-
-    try {
-        \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-    } catch (\Throwable $e) {
-        return response('FAIL '.$e->getMessage()."\n", 500, ['Content-Type' => 'text/plain']);
-    }
-
-    return response("CACHE_CLEARED\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
-});
-
 Route::get('/', function () {
-    // Temporary: clear Hostinger route/view cache so new /pwa routes load.
-    if (hash_equals('smdtr_pwa_20261123_clear', (string) request('ops_clear'))) {
-        try {
-            \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-        } catch (\Throwable $e) {
-            return response('FAIL '.$e->getMessage()."\n", 500, ['Content-Type' => 'text/plain; charset=utf-8']);
-        }
-
-        return response("CACHE_CLEARED\n", 200, ['Content-Type' => 'text/plain; charset=utf-8']);
-    }
-
     if (auth('admin')->check()) {
         return redirect()->route('admin.dashboard');
     }
@@ -76,29 +50,29 @@ Route::redirect('/admin', '/admin/dashboard');
 
 // Password reset (guest)
 Route::get('/forgot-password', [PasswordController::class, 'showRequest'])->name('password.request');
-Route::post('/forgot-password', [PasswordController::class, 'sendCode'])->name('password.email.code');
+Route::post('/forgot-password', [PasswordController::class, 'sendCode'])->middleware('throttle:5,1')->name('password.email.code');
 Route::get('/forgot-password/code', [PasswordController::class, 'showCode'])->name('password.code');
-Route::post('/forgot-password/code', [PasswordController::class, 'resetWithCode'])->name('password.code.update');
-Route::post('/forgot-password/resend', [PasswordController::class, 'resendCode'])->name('password.code.resend');
+Route::post('/forgot-password/code', [PasswordController::class, 'resetWithCode'])->middleware('throttle:10,1')->name('password.code.update');
+Route::post('/forgot-password/resend', [PasswordController::class, 'resendCode'])->middleware('throttle:3,1')->name('password.code.resend');
 Route::get('/password/forgot/{guard}', [PasswordController::class, 'showForgot'])->name('password.forgot');
-Route::post('/password/forgot/{guard}', [PasswordController::class, 'sendResetLink'])->name('password.email');
+Route::post('/password/forgot/{guard}', [PasswordController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
 Route::get('/password/reset/admin', [PasswordController::class, 'showReset'])->name('password.reset.admin');
 Route::get('/staff/password/reset', [PasswordController::class, 'showReset'])->name('password.reset.staff');
-Route::post('/password/reset/{guard}', [PasswordController::class, 'reset'])->name('password.update');
+Route::post('/password/reset/{guard}', [PasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 
 // Admin auth
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Staff auth
 Route::get('/staff/login', [StaffAuthController::class, 'showLogin'])->name('staff.login');
-Route::post('/staff/login', [StaffAuthController::class, 'login']);
+Route::post('/staff/login', [StaffAuthController::class, 'login'])->middleware('throttle:5,1');
 Route::get('/staff/register', [StaffAuthController::class, 'showRegister'])->name('staff.register');
-Route::post('/staff/register', [StaffAuthController::class, 'register']);
+Route::post('/staff/register', [StaffAuthController::class, 'register'])->middleware('throttle:5,1');
 Route::get('/staff/verify-email', [StaffAuthController::class, 'showVerifyEmail'])->name('staff.verify-email');
-Route::post('/staff/verify-email', [StaffAuthController::class, 'verifyEmail']);
-Route::post('/staff/verify-email/resend', [StaffAuthController::class, 'resendVerificationCode'])->name('staff.verify-email.resend');
+Route::post('/staff/verify-email', [StaffAuthController::class, 'verifyEmail'])->middleware('throttle:10,1');
+Route::post('/staff/verify-email/resend', [StaffAuthController::class, 'resendVerificationCode'])->middleware('throttle:3,1')->name('staff.verify-email.resend');
 Route::post('/staff/logout', [StaffAuthController::class, 'logout'])->name('staff.logout');
 
 // Staff portal

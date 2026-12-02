@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminUser;
 use App\Models\StaffUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\TestCase;
 
 class AdminLoginTest extends TestCase
@@ -14,6 +15,9 @@ class AdminLoginTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Lockout tests exceed the login rate limit; exercise lockout separately from throttle.
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         AdminUser::create([
             'username' => 'admin',
