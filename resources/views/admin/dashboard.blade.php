@@ -18,7 +18,7 @@
     </div>
     <div class="stat-card stat-card-blue">
         <p class="stat-label">Scans Today</p>
-        <p id="kiosk-scans" class="stat-value">{{ $device->scan_count_date?->isToday() ? $device->scan_count_today : 0 }}</p>
+        <p id="kiosk-scans" class="stat-value">{{ $device->scan_count_date?->toDateString() === now('Asia/Manila')->toDateString() ? $device->scan_count_today : 0 }}</p>
     </div>
     <div class="stat-card stat-card-purple">
         <p class="stat-label">Your Role</p>
@@ -56,29 +56,6 @@
     </div>
 </div>
 
-<div class="app-card">
-    <div class="table-wrap">
-        <table class="app-table">
-            <thead>
-                <tr><th>ID</th><th>Name</th><th>Role</th><th>Status</th><th>Time In</th><th>Time Out</th></tr>
-            </thead>
-            <tbody>
-                @forelse($records as $record)
-                <tr>
-                    <td class="font-mono text-slate-400">#{{ $record['id'] }}</td>
-                    <td class="font-semibold text-slate-900">{{ $record['name'] }}</td>
-                    <td>{{ $record['role'] }}</td>
-                    <td><span class="badge {{ statusBadgeClass($record['status']) }}">{{ $record['status'] }}</span></td>
-                    <td>{{ $record['time_in'] ? date('g:i A', strtotime($record['time_in'])) : '—' }}</td>
-                    <td>{{ $record['time_out'] ? date('g:i A', strtotime($record['time_out'])) : '—' }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="6" class="empty-state-text py-8 text-center">No personnel found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
 @endsection
 
 @push('scripts')

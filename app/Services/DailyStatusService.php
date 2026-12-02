@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\AttendanceLog;
 use App\Models\Holiday;
 use App\Models\LeaveRecord;
 use App\Models\LocatorRequest;
@@ -27,6 +28,19 @@ class DailyStatusService
 
         $timeIn = $attendance?->time_in ? Carbon::parse($attendance->time_in)->format('H:i:s') : null;
         $timeOut = $attendance?->time_out ? Carbon::parse($attendance->time_out)->format('H:i:s') : null;
+
+        if (! $timeIn) {
+            $logs = AttendanceLog::query()
+                ->where('personnel_id', $personnelId)
+                ->whereDate('date', $date)
+                ->orderBy('time')
+                ->get(['time']);
+
+            if ($logs->isNotEmpty()) {
+                $timeIn = Carbon::parse((string) $logs->first()->time)->format('H:i:s');
+                $timeOut = Carbon::parse((string) $logs->last()->time)->format('H:i:s');
+            }
+        }
 
         if ($this->approvedLocatorFor($personnelId, $date)) {
             return ['status' => 'Official Business', 'time_in' => $timeIn, 'time_out' => $timeOut];

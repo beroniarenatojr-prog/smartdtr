@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\AttendanceLog;
 use App\Models\MedicalCertificate;
 use App\Models\PersonalDataSheet;
 use App\Models\Personnel;
@@ -15,7 +16,7 @@ class AttendanceBoardController extends Controller
 {
     public function __invoke(): View
     {
-        $today = now()->toDateString();
+        $today = now('Asia/Manila')->toDateString();
         $people = Personnel::query()->active()->orderBy('name')->get();
         $ids = $people->pluck('id');
 
@@ -42,13 +43,21 @@ class AttendanceBoardController extends Controller
             ->get()
             ->keyBy('personnel_id');
 
-        $cards = $people->map(function (Personnel $person) use ($accounts, $recordedSex, $attendance) {
+        $logs = AttendanceLog::query()
+            ->whereIn('personnel_id', $ids)
+            ->whereDate('date', $today)
+            ->orderBy('time')
+            ->get()
+            ->groupBy('personnel_id');
+
+        $cards = $people->map(function (Personnel $person) use ($accounts, $recordedSex, $attendance, $logs) {
             $staff = $accounts->get($person->id);
             $given = trim((string) ($staff->first_name ?? ''));
             $row = $attendance->get($person->id);
-            $timeIn = $row?->time_in;
-            $timeOut = $row?->time_out;
-            $hasOut = filled($timeOut) && filled($timeIn) && $timeOut !== $timeIn;
+            $dayLogs = $logs->get($person->id, collect());
+            $timeIn = $row?->time_in ?: ($dayLogs->isNotEmpty() ? $dayLogs->first()->time : null);
+            $timeOut = $row?->time_out ?: ($dayLogs->isNotEmpty() ? $dayLogs->last()->time : null);
+            $hasOut = filled($timeOut) && filled($timeIn) && (string) $timeOut !== (string) $timeIn;
             $sex = EmployeePortrait::sex($recordedSex[$person->id] ?? null, $given !== '' ? $given : $person->name);
 
             return [
@@ -64,7 +73,7 @@ class AttendanceBoardController extends Controller
 
         return view('attendance-board', [
             'cards' => $cards,
-            'today' => now()->format('F j, Y'),
+            'today' => now('Asia/Manila')->format('F j, Y'),
             'timedInCount' => $cards->where('timed_in', true)->count(),
         ]);
     }

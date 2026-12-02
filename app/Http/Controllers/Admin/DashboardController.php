@@ -36,14 +36,13 @@ class DashboardController extends Controller
 
     public function index(Request $request): View
     {
-        $date = $request->input('date', now()->toDateString());
+        $date = $request->input('date', now('Asia/Manila')->toDateString());
         $report = $this->reportService->buildDailyReport($date);
         $device = DeviceHeartbeat::firstOrCreate(['device_name' => 'raspberry-pi-kiosk']);
 
         return view('admin.dashboard', [
             'date' => $date,
             'counts' => $report['counts'],
-            'records' => $report['records'],
             'device' => $device,
             'trend' => $this->analyticsService->monthlyTrend(),
             'summary' => $report['counts'],

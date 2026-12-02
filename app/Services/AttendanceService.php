@@ -38,13 +38,14 @@ class AttendanceService
             return ['success' => false, 'message' => 'Personnel not found', 'status' => 404];
         }
 
+        $schoolNow = now('Asia/Manila');
         $date = isset($data['date_override']) && $data['date_override']
-            ? Carbon::parse($data['date_override'])->toDateString()
-            : (isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : now()->toDateString());
+            ? Carbon::parse($data['date_override'], 'Asia/Manila')->toDateString()
+            : (isset($data['date']) ? Carbon::parse($data['date'], 'Asia/Manila')->toDateString() : $schoolNow->toDateString());
 
         $time = isset($data['time'])
             ? Carbon::parse($data['time'])->format('H:i:s')
-            : now()->format('H:i:s');
+            : $schoolNow->format('H:i:s');
 
         return DB::transaction(function () use ($data, $date, $time) {
             $personnelId = (int) $data['personnel_id'];

@@ -63,13 +63,15 @@ class DeviceHeartbeat extends Model
             'status' => $this->statusLabel(),
             'last_seen' => $this->lastSeenHuman(),
             'last_scan' => $this->last_scan_at?->diffForHumans(),
-            'scans_today' => $this->scan_count_date?->isToday() ? (int) $this->scan_count_today : 0,
+            'scans_today' => $this->scan_count_date?->toDateString() === now('Asia/Manila')->toDateString()
+                ? (int) $this->scan_count_today
+                : 0,
         ];
     }
 
     public static function recordScan(?string $ip = null): void
     {
-        $today = now()->toDateString();
+        $today = now('Asia/Manila')->toDateString();
         $device = static::firstOrCreate(['device_name' => 'raspberry-pi-kiosk']);
 
         $scanCount = ($device->scan_count_date?->toDateString() === $today)
