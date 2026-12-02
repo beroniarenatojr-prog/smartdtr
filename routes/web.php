@@ -279,6 +279,7 @@ Route::middleware('auth:admin')->prefix('admin')->name('admin.')->group(function
     Route::get('/ris/{ris}/export', [RisController::class, 'export'])->middleware('admin.permission:reports')->name('ris.export');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::post('/profile/email', [ProfileController::class, 'updateEmail'])->name('profile.email');
     Route::post('/avatar', [AvatarController::class, 'upload'])->name('avatar.upload');
     Route::delete('/avatar', [AvatarController::class, 'remove'])->name('avatar.remove');
     Route::get('/password', [PasswordController::class, 'showChangePassword'])->defaults('guard', 'admin')->name('password');

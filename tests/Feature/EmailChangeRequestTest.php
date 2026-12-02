@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminUser;
 use App\Models\EmailChangeRequest;
 use App\Models\StaffUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,60 @@ class EmailChangeRequestTest extends TestCase
     public function test_admin_gmail_change_page_is_removed(): void
     {
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.hr.email-changes'));
+    }
+
+    public function test_admin_can_change_their_own_gmail(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'school-admin',
+            'email' => 'old.admin@gmail.com',
+            'password' => 'Password123!',
+            'role' => 'super_admin',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.profile'))
+            ->assertOk()
+            ->assertSee('Change Gmail')
+            ->assertSee('old.admin@gmail.com');
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.profile.email'), [
+                'new_email' => 'new.admin@gmail.com',
+                'new_email_confirmation' => 'new.admin@gmail.com',
+            ])
+            ->assertRedirect(route('admin.profile'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('new.admin@gmail.com', $admin->fresh()->email);
+        $this->assertSame('school-admin', $admin->fresh()->username);
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.profile.email'), [
+                'new_email' => 'new.admin@gmail.com',
+                'new_email_confirmation' => 'taken@gmail.com',
+            ])
+            ->assertSessionHasErrors('new_email');
+    }
+
+    public function test_admin_gmail_cannot_match_another_account(): void
+    {
+        $this->makeStaff('taken@gmail.com');
+        $admin = AdminUser::create([
+            'username' => 'school-admin',
+            'email' => 'mine.admin@gmail.com',
+            'password' => 'Password123!',
+            'role' => 'hr_officer',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.profile.email'), [
+                'new_email' => 'taken@gmail.com',
+                'new_email_confirmation' => 'taken@gmail.com',
+            ])
+            ->assertSessionHasErrors('new_email');
+
+        $this->assertSame('mine.admin@gmail.com', $admin->fresh()->email);
     }
 
     public function test_new_email_must_be_unique(): void
