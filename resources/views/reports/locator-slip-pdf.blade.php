@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Locator Slip</title>
     <style>
-        @page { size: A4; margin: 12mm 14mm 14mm; }
+        @page { size: A4; margin: 12mm 14mm 28mm; }
         * { box-sizing: border-box; }
         body {
             margin: 0;
@@ -38,11 +38,18 @@
         .sign td { border: 0; vertical-align: bottom; padding: 0 8px 0 0; }
         .line { border-bottom: 1px solid #000; min-height: 18px; text-align: center; font-weight: bold; }
         .caption { font-size: 10pt; padding-top: 2px; }
-        .blank { border-bottom: 1px solid #000; height: 16px; margin-top: 8px; }
-        .footer { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        .footer td { border: 0; vertical-align: bottom; }
-        .footer img { height: 36px; width: auto; margin-right: 4px; }
-        .footer-info { text-align: right; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.35; }
+        .blank { border-bottom: 1px solid #000; height: 18px; margin-top: 14px; }
+        .page-footer {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: -18mm;
+            height: 16mm;
+        }
+        .footer { width: 100%; border-collapse: collapse; border-top: 1px solid #bbb; }
+        .footer td { border: 0; vertical-align: middle; padding-top: 2mm; }
+        .footer img { height: 12mm; width: auto; margin-right: 1.5mm; }
+        .footer-info { width: 46%; text-align: right; font-family: Arial, Helvetica, sans-serif; font-size: 8pt; line-height: 1.25; }
     </style>
 </head>
 <body>
@@ -126,6 +133,7 @@
     <div class="blank"></div>
     <div class="caption">Office</div>
 
+    <div class="page-footer">
     <table class="footer">
         <tr>
             <td>
@@ -141,5 +149,6 @@
             </td>
         </tr>
     </table>
+    </div>
 </body>
 </html>

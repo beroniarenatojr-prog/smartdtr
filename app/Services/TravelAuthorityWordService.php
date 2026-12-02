@@ -149,10 +149,10 @@ class TravelAuthorityWordService
             'schoolHeadTitle' => $schoolHeadTitle !== '' ? (string) $schoolHeadTitle : 'School Head',
             'seal' => $this->templateImageDataUri('word/media/image1.png'),
             'footerImages' => array_values(array_filter([
-                $this->templateImageDataUri('word/media/image2.png'),
-                $this->templateImageDataUri('word/media/image3.jpeg'),
-                $this->templateImageDataUri('word/media/image4.png'),
-                $this->templateImageDataUri('word/media/image5.png'),
+                $this->templateImageDataUri('word/media/image2.png', 78),
+                $this->templateImageDataUri('word/media/image3.jpeg', 70),
+                $this->templateImageDataUri('word/media/image4.png', 32),
+                $this->templateImageDataUri('word/media/image5.png', 32),
             ])),
         ];
     }
@@ -338,7 +338,7 @@ class TravelAuthorityWordService
         return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
-    protected function templateImageDataUri(string $entry): ?string
+    protected function templateImageDataUri(string $entry, ?int $maxHeight = null): ?string
     {
         $zip = new ZipArchive;
         if ($zip->open($this->resolveTemplatePath()) !== true) {
@@ -358,6 +358,51 @@ class TravelAuthorityWordService
             default => 'image/png',
         };
 
+        if ($maxHeight !== null) {
+            $resized = $this->resizeImageBytes($bytes, $maxHeight);
+            if ($resized !== null) {
+                $bytes = $resized;
+                $mime = 'image/png';
+            }
+        }
+
         return 'data:'.$mime.';base64,'.base64_encode($bytes);
+    }
+
+    protected function resizeImageBytes(string $bytes, int $maxHeight): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $source = @imagecreatefromstring($bytes);
+        if ($source === false) {
+            return null;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        if ($width < 1 || $height < 1 || $height <= $maxHeight) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        $targetHeight = $maxHeight;
+        $targetWidth = max(1, (int) round($width * ($maxHeight / $height)));
+        $target = imagecreatetruecolor($targetWidth, $targetHeight);
+        imagealphablending($target, false);
+        imagesavealpha($target, true);
+        $clear = imagecolorallocatealpha($target, 0, 0, 0, 127);
+        imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $clear);
+        imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+
+        ob_start();
+        imagepng($target);
+        $png = ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($target);
+
+        return is_string($png) && $png !== '' ? $png : null;
     }
 }
