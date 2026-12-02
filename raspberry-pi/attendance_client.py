@@ -42,16 +42,8 @@ if not ENV_API_BASE and ENV_API_URL.endswith("/attendance/scan"):
 API_BASE = ENV_API_BASE
 API_URL = ENV_API_URL or (f"{API_BASE}/attendance/scan" if API_BASE else "")
 API_DISCOVER = os.getenv("API_DISCOVER", "true").lower() == "true"
-DEVICE_TOKEN = os.getenv("DEVICE_TOKEN", "smartdtr-kiosk").strip()
 API_CACHE_FILE = Path(__file__).parent / ".api-endpoint"
 _api_lock = threading.Lock()
-
-
-def api_headers():
-    """Auth header required by Laravel device.token middleware."""
-    if not DEVICE_TOKEN:
-        return {}
-    return {"X-Device-Token": DEVICE_TOKEN}
 
 KNOWN_FACES_DIR = os.getenv("KNOWN_FACES_DIR", "./known_faces")
 FACE_RECOG_CONF_MIN = float(os.getenv("FACE_RECOG_CONF_MIN", "0.5"))
@@ -138,7 +130,7 @@ def probe_base(base, timeout=0.6):
         return False
     url = f"{base}/device/ping"
     try:
-        resp = requests.get(url, headers=api_headers(), timeout=timeout)
+        resp = requests.get(url, timeout=timeout)
         if resp.status_code != 200:
             return False
         data = resp.json()
@@ -332,7 +324,7 @@ def sync_faces_from_server():
 
     print(f"Syncing faces from {base}/device/faces ...")
     try:
-        resp = requests.get(f"{base}/device/faces", headers=api_headers(), timeout=20)
+        resp = requests.get(f"{base}/device/faces", timeout=20)
         resp.raise_for_status()
         people = resp.json().get("data") or []
     except requests.RequestException as e:
@@ -360,7 +352,7 @@ def sync_faces_from_server():
                 continue
             url = f"{base}/device/faces/{pid}?file={quote(name)}"
             try:
-                img = requests.get(url, headers=api_headers(), timeout=30)
+                img = requests.get(url, timeout=30)
                 img.raise_for_status()
             except requests.RequestException as e:
                 print(f"Download failed for personnel {pid} / {name}: {e}")
@@ -437,7 +429,7 @@ def fetch_roster():
     if not base:
         return names
     try:
-        resp = requests.get(f"{base}/device/roster", headers=api_headers(), timeout=8)
+        resp = requests.get(f"{base}/device/roster", timeout=8)
         if resp.status_code == 200:
             for row in resp.json().get("data", []):
                 names[int(row["id"])] = row.get("name") or f"ID {row['id']}"
@@ -481,7 +473,7 @@ def post_scan(personnel_id, confidence):
     }
 
     try:
-        resp = requests.post(current_api_url(), json=payload, headers=api_headers(), timeout=10)
+        resp = requests.post(current_api_url(), json=payload, timeout=10)
         print(f"API response [{resp.status_code}]: {resp.text}")
         if resp.status_code == 200:
             body = resp.json()
@@ -523,13 +515,12 @@ def heartbeat_loop(stop_event, link):
         base = current_api_base()
         if base:
             try:
-                resp = requests.post(
+                requests.post(
                     f"{base}/device/heartbeat",
                     json={"device_name": "raspberry-pi-kiosk"},
-                    headers=api_headers(),
                     timeout=5,
                 )
-                link["ok"] = resp.status_code < 400
+                link["ok"] = True
             except requests.RequestException:
                 link["ok"] = False
         else:

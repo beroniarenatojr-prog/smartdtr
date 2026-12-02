@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\LeaveController as ApiLeaveController;
 use App\Http\Controllers\Api\Admin\PersonnelController as ApiPersonnelController;
 use App\Http\Controllers\Api\Admin\ReportController as ApiReportController;
@@ -7,27 +8,26 @@ use App\Http\Controllers\Api\Admin\ScheduleController as ApiScheduleController;
 use App\Http\Controllers\Api\AttendanceScanController;
 use App\Http\Controllers\Api\AuthController as ApiAuthController;
 use App\Http\Controllers\Api\DeviceKioskController;
+use App\Http\Middleware\AdminAuthenticate;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['device.token'])->group(function () {
-    Route::post('/attendance/scan', [AttendanceScanController::class, 'store'])
-        ->middleware('throttle:60,1');
+Route::post('/attendance/scan', [AttendanceScanController::class, 'store'])
+    ->middleware('throttle:60,1');
 
-    Route::get('/device/ping', [DeviceKioskController::class, 'ping'])
-        ->middleware('throttle:300,1');
-    Route::post('/device/heartbeat', [DeviceKioskController::class, 'heartbeat'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/roster', [DeviceKioskController::class, 'roster'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/faces', [DeviceKioskController::class, 'faces'])
-        ->middleware('throttle:30,1');
-    Route::get('/device/faces/{id}', [DeviceKioskController::class, 'faceFile'])
-        ->middleware('throttle:60,1')
-        ->whereNumber('id');
-});
+Route::get('/device/ping', [DeviceKioskController::class, 'ping'])
+    ->middleware('throttle:300,1');
+Route::post('/device/heartbeat', [DeviceKioskController::class, 'heartbeat'])
+    ->middleware('throttle:30,1');
+Route::get('/device/roster', [DeviceKioskController::class, 'roster'])
+    ->middleware('throttle:30,1');
+Route::get('/device/faces', [DeviceKioskController::class, 'faces'])
+    ->middleware('throttle:30,1');
+Route::get('/device/faces/{id}', [DeviceKioskController::class, 'faceFile'])
+    ->middleware('throttle:60,1')
+    ->whereNumber('id');
 
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [ApiAuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login', [ApiAuthController::class, 'login']);
     Route::post('/logout', [ApiAuthController::class, 'logout'])->middleware('auth:admin');
     Route::get('/me', [ApiAuthController::class, 'me'])->middleware('auth:admin');
 });
